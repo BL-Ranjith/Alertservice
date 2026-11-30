@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AlertThresholdController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">market-alert-service</a> &gt; <a href="index.source.html" class="el_package">com.portfolio.alert.controller</a> &gt; <span class="el_source">AlertThresholdController.java</span></div><h1>AlertThresholdController.java</h1><pre class="source lang-java linenums">package com.portfolio.alert.controller;
+
+import com.portfolio.alert.dto.CreateThresholdRequest;
+import com.portfolio.alert.dto.ThresholdResponse;
+import com.portfolio.alert.dto.UpdateThresholdRequest;
+import com.portfolio.alert.filter.CorrelationIdFilter;
+import com.portfolio.alert.service.AlertThresholdService;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import com.portfolio.alert.constants.ApiConstants;
+import java.util.List;
+
+@RestController
+@RequestMapping(&quot;/api/&quot; + ApiConstants.API_VERSION + &quot;/alerts/thresholds&quot;)
+public class AlertThresholdController {
+
+<span class="fc" id="L23">    private static final Logger logger = LoggerFactory.getLogger(AlertThresholdController.class);</span>
+
+    private final AlertThresholdService thresholdService;
+
+<span class="fc" id="L27">    public AlertThresholdController(AlertThresholdService thresholdService) {</span>
+<span class="fc" id="L28">        this.thresholdService = thresholdService;</span>
+<span class="fc" id="L29">    }</span>
+
+    /**
+     * Set a new alert threshold for a user and stock.
+     */
+    @PostMapping
+    public ResponseEntity&lt;ThresholdResponse&gt; setThreshold(
+            @Valid @RequestBody CreateThresholdRequest request,
+            HttpServletRequest httpRequest) {
+<span class="fc" id="L38">        long startTime = System.currentTimeMillis();</span>
+<span class="fc" id="L39">        MDC.put(CorrelationIdFilter.MDC_USER_ID_KEY, request.getUserId());</span>
+        
+<span class="fc" id="L41">        logger.info(&quot;Incoming REST POST [{}] from IP={} - payload: userId={}, stock={}, upper=+{}%, lower={}%&quot;,</span>
+<span class="fc" id="L42">                httpRequest.getRequestURI(), httpRequest.getRemoteAddr(),</span>
+<span class="fc" id="L43">                request.getUserId(), request.getStockSymbol(),</span>
+<span class="fc" id="L44">                request.getUpperThresholdPercent(), request.getLowerThresholdPercent());</span>
+
+<span class="fc" id="L46">        ThresholdResponse response = thresholdService.setThreshold(request);</span>
+
+<span class="fc" id="L48">        logger.info(&quot;Completed REST POST [{}] with status=201 Created in {}ms&quot;,</span>
+<span class="fc" id="L49">                httpRequest.getRequestURI(), System.currentTimeMillis() - startTime);</span>
+<span class="fc" id="L50">        return new ResponseEntity&lt;&gt;(response, HttpStatus.CREATED);</span>
+    }
+
+    /**
+     * Change/Update an existing alert threshold for a specific stock of a user.
+     */
+    @PutMapping(&quot;/users/{userId}/stocks/{stockSymbol}&quot;)
+    public ResponseEntity&lt;ThresholdResponse&gt; updateThreshold(
+            @PathVariable String userId,
+            @PathVariable String stockSymbol,
+            @Valid @RequestBody UpdateThresholdRequest request,
+            HttpServletRequest httpRequest) {
+<span class="fc" id="L62">        long startTime = System.currentTimeMillis();</span>
+<span class="fc" id="L63">        MDC.put(CorrelationIdFilter.MDC_USER_ID_KEY, userId);</span>
+
+<span class="fc" id="L65">        logger.info(&quot;Incoming REST PUT [{}] for user='{}', stock='{}' - payload: upper=+{}%, lower={}%&quot;,</span>
+<span class="fc" id="L66">                httpRequest.getRequestURI(), userId, stockSymbol,</span>
+<span class="fc" id="L67">                request.getUpperThresholdPercent(), request.getLowerThresholdPercent());</span>
+
+<span class="fc" id="L69">        ThresholdResponse response = thresholdService.updateThreshold(userId, stockSymbol, request);</span>
+
+<span class="fc" id="L71">        logger.info(&quot;Completed REST PUT [{}] with status=200 OK in {}ms&quot;,</span>
+<span class="fc" id="L72">                httpRequest.getRequestURI(), System.currentTimeMillis() - startTime);</span>
+<span class="fc" id="L73">        return ResponseEntity.ok(response);</span>
+    }
+
+    /**
+     * Get all alert thresholds configured for a user.
+     */
+    @GetMapping(&quot;/users/{userId}&quot;)
+    public ResponseEntity&lt;List&lt;ThresholdResponse&gt;&gt; getThresholdsByUser(
+            @PathVariable String userId,
+            HttpServletRequest httpRequest) {
+<span class="fc" id="L83">        long startTime = System.currentTimeMillis();</span>
+<span class="fc" id="L84">        MDC.put(CorrelationIdFilter.MDC_USER_ID_KEY, userId);</span>
+
+<span class="fc" id="L86">        logger.info(&quot;Incoming REST GET [{}] for user='{}'&quot;, httpRequest.getRequestURI(), userId);</span>
+
+<span class="fc" id="L88">        List&lt;ThresholdResponse&gt; response = thresholdService.getThresholdsByUser(userId);</span>
+
+<span class="fc" id="L90">        logger.info(&quot;Completed REST GET [{}] with status=200 OK, count={} in {}ms&quot;,</span>
+<span class="fc" id="L91">                httpRequest.getRequestURI(), response.size(), System.currentTimeMillis() - startTime);</span>
+<span class="fc" id="L92">        return ResponseEntity.ok(response);</span>
+    }
+
+    /**
+     * Get alert threshold for a specific user and stock.
+     */
+    @GetMapping(&quot;/users/{userId}/stocks/{stockSymbol}&quot;)
+    public ResponseEntity&lt;ThresholdResponse&gt; getThresholdByUserAndStock(
+            @PathVariable String userId,
+            @PathVariable String stockSymbol,
+            HttpServletRequest httpRequest) {
+<span class="fc" id="L103">        long startTime = System.currentTimeMillis();</span>
+<span class="fc" id="L104">        MDC.put(CorrelationIdFilter.MDC_USER_ID_KEY, userId);</span>
+
+<span class="fc" id="L106">        logger.info(&quot;Incoming REST GET [{}] for user='{}', stock='{}'&quot;,</span>
+<span class="fc" id="L107">                httpRequest.getRequestURI(), userId, stockSymbol);</span>
+
+<span class="nc" id="L109">        ThresholdResponse response = thresholdService.getThresholdByUserAndStock(userId, stockSymbol);</span>
+
+<span class="nc" id="L111">        logger.info(&quot;Completed REST GET [{}] with status=200 OK in {}ms&quot;,</span>
+<span class="nc" id="L112">                httpRequest.getRequestURI(), System.currentTimeMillis() - startTime);</span>
+<span class="nc" id="L113">        return ResponseEntity.ok(response);</span>
+    }
+
+    /**
+     * Delete an alert threshold for a user and stock.
+     */
+    @DeleteMapping(&quot;/users/{userId}/stocks/{stockSymbol}&quot;)
+    public ResponseEntity&lt;Void&gt; deleteThreshold(
+            @PathVariable String userId,
+            @PathVariable String stockSymbol,
+            HttpServletRequest httpRequest) {
+<span class="fc" id="L124">        long startTime = System.currentTimeMillis();</span>
+<span class="fc" id="L125">        MDC.put(CorrelationIdFilter.MDC_USER_ID_KEY, userId);</span>
+
+<span class="fc" id="L127">        logger.info(&quot;Incoming REST DELETE [{}] for user='{}', stock='{}'&quot;,</span>
+<span class="fc" id="L128">                httpRequest.getRequestURI(), userId, stockSymbol);</span>
+
+<span class="fc" id="L130">        thresholdService.deleteThreshold(userId, stockSymbol);</span>
+
+<span class="fc" id="L132">        logger.info(&quot;Completed REST DELETE [{}] with status=204 No Content in {}ms&quot;,</span>
+<span class="fc" id="L133">                httpRequest.getRequestURI(), System.currentTimeMillis() - startTime);</span>
+<span class="fc" id="L134">        return ResponseEntity.noContent().build();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

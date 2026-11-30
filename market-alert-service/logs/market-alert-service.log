@@ -1,0 +1,437 @@
+2026-11-30T12:54:51.444+05:30 INFO  [main] c.p.a.c.AlertThresholdControllerTest     [SYSTEM|ANONYMOUS] : Starting AlertThresholdControllerTest using Java 21.0.11 with PID 17764 (started by DELL in C:\Real_Time_Portfolio_Alerts\market-alert-service)
+2026-11-30T12:54:51.456+05:30 DEBUG [main] c.p.a.c.AlertThresholdControllerTest     [SYSTEM|ANONYMOUS] : Running with Spring Boot v3.3.5, Spring v6.1.14
+2026-11-30T12:54:51.459+05:30 INFO  [main] c.p.a.c.AlertThresholdControllerTest     [SYSTEM|ANONYMOUS] : No active profile set, falling back to 1 default profile: "default"
+2026-11-30T12:54:57.238+05:30 INFO  [main] o.s.b.t.m.w.SpringBootMockServletContext [SYSTEM|ANONYMOUS] : Initializing Spring TestDispatcherServlet ''
+2026-11-30T12:54:57.238+05:30 INFO  [main] o.s.t.web.servlet.TestDispatcherServlet  [SYSTEM|ANONYMOUS] : Initializing Servlet ''
+2026-11-30T12:54:57.238+05:30 INFO  [main] o.s.t.web.servlet.TestDispatcherServlet  [SYSTEM|ANONYMOUS] : Completed initialization in 0 ms
+2026-11-30T12:54:57.288+05:30 INFO  [main] c.p.a.c.AlertThresholdControllerTest     [SYSTEM|ANONYMOUS] : Started AlertThresholdControllerTest in 7.131 seconds (process running for 11.425)
+2026-11-30T12:54:57.565+05:30 INFO  [main] c.p.a.c.AlertThresholdController         [f26d5dde-62fb-4dcc-9f09-2cd36f169c37|user123] : Incoming REST GET [/api/v1/alerts/thresholds/users/user123/stocks/WIPRO] for user='user123', stock='WIPRO'
+2026-11-30T12:54:57.580+05:30 WARN  [main] c.p.a.exception.GlobalExceptionHandler   [f26d5dde-62fb-4dcc-9f09-2cd36f169c37|user123] : Client 404 Not Found at [/api/v1/alerts/thresholds/users/user123/stocks/WIPRO] - Not found
+2026-11-30T12:54:58.117+05:30 INFO  [main] c.p.a.c.AlertThresholdController         [de3f07f5-80c8-47e4-8956-4dc5e73f2eef|user123] : Incoming REST POST [/api/v1/alerts/thresholds] from IP=127.0.0.1 - payload: userId=user123, stock=TCS, upper=+4.50%, lower=-2.50%
+2026-11-30T12:54:58.123+05:30 WARN  [main] c.p.a.exception.GlobalExceptionHandler   [de3f07f5-80c8-47e4-8956-4dc5e73f2eef|user123] : Client 409 Conflict at [/api/v1/alerts/thresholds] - Threshold already exists
+2026-11-30T12:54:58.163+05:30 INFO  [main] c.p.a.c.AlertThresholdController         [e1ee41d2-80cf-4056-afe3-414e142066e9|user123] : Incoming REST PUT [/api/v1/alerts/thresholds/users/user123/stocks/TCS] for user='user123', stock='TCS' - payload: upper=+6.00%, lower=-3.50%
+2026-11-30T12:54:58.165+05:30 INFO  [main] c.p.a.c.AlertThresholdController         [e1ee41d2-80cf-4056-afe3-414e142066e9|user123] : Completed REST PUT [/api/v1/alerts/thresholds/users/user123/stocks/TCS] with status=200 OK in 9ms
+2026-11-30T12:54:58.192+05:30 INFO  [main] c.p.a.c.AlertThresholdController         [d0742de9-60f1-49f9-99f6-65b078e58ac3|user123] : Incoming REST DELETE [/api/v1/alerts/thresholds/users/user123/stocks/INFY] for user='user123', stock='INFY'
+2026-11-30T12:54:58.193+05:30 INFO  [main] c.p.a.c.AlertThresholdController         [d0742de9-60f1-49f9-99f6-65b078e58ac3|user123] : Completed REST DELETE [/api/v1/alerts/thresholds/users/user123/stocks/INFY] with status=204 No Content in 1ms
+2026-11-30T12:54:58.206+05:30 INFO  [main] c.p.a.c.AlertThresholdController         [f77c2134-62a9-4877-9035-abf23d69fca2|user123] : Incoming REST POST [/api/v1/alerts/thresholds] from IP=127.0.0.1 - payload: userId=user123, stock=TCS, upper=+4.50%, lower=-2.50%
+2026-11-30T12:54:58.208+05:30 INFO  [main] c.p.a.c.AlertThresholdController         [f77c2134-62a9-4877-9035-abf23d69fca2|user123] : Completed REST POST [/api/v1/alerts/thresholds] with status=201 Created in 2ms
+2026-11-30T12:54:58.220+05:30 INFO  [main] c.p.a.c.AlertThresholdController         [9a0e3a15-cdb1-4ae9-a2c8-399325f31ed9|user123] : Incoming REST GET [/api/v1/alerts/thresholds/users/user123] for user='user123'
+2026-11-30T12:54:58.221+05:30 INFO  [main] c.p.a.c.AlertThresholdController         [9a0e3a15-cdb1-4ae9-a2c8-399325f31ed9|user123] : Completed REST GET [/api/v1/alerts/thresholds/users/user123] with status=200 OK, count=1 in 1ms
+2026-11-30T12:54:58.254+05:30 WARN  [main] c.p.a.exception.GlobalExceptionHandler   [38b50cca-7410-4728-9763-179d92d6448d|ANONYMOUS] : Validation failure at [/api/v1/alerts/thresholds] - Invalid fields: {lowerThresholdPercent=Lower threshold must be less than 0% (negative movement)}
+2026-11-30T12:54:58.605+05:30 ERROR [main] c.p.a.exception.GlobalExceptionHandler   [SYSTEM|ANONYMOUS] : Unhandled 500 Server Error at [/api/v1/alerts/thresholds] - Exception: Crash
+
+java.lang.RuntimeException: Crash
+	at com.portfolio.alert.dto.DtoAndEntityTest.testGlobalExceptionHandler(DtoAndEntityTest.java:84)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:728)
+	at org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:60)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$ValidatingInvocation.proceed(InvocationInterceptorChain.java:131)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:156)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:147)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestMethod(TimeoutExtension.java:86)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(InterceptingExecutableInvoker.java:103)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.lambda$invoke$0(InterceptingExecutableInvoker.java:93)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:106)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:64)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.chainAndInvoke(InvocationInterceptorChain.java:45)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.invoke(InvocationInterceptorChain.java:37)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:92)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:86)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.lambda$invokeTestMethod$7(TestMethodTestDescriptor.java:218)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.invokeTestMethod(TestMethodTestDescriptor.java:214)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:139)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:69)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:156)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:146)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:144)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:143)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:100)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:160)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:146)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:144)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:143)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:100)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:160)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:146)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:144)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:143)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:100)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:35)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:57)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:54)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:198)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:169)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:93)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.lambda$execute$0(EngineExecutionOrchestrator.java:58)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.withInterceptedStreams(EngineExecutionOrchestrator.java:141)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:57)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:103)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:85)
+	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:47)
+	at org.apache.maven.surefire.junitplatform.LazyLauncher.execute(LazyLauncher.java:56)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.execute(JUnitPlatformProvider.java:184)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:148)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invoke(JUnitPlatformProvider.java:122)
+	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:385)
+	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:162)
+	at org.apache.maven.surefire.booter.ForkedBooter.run(ForkedBooter.java:507)
+	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:495)
+
+2026-11-30T12:54:58.653+05:30 INFO  [main] t.c.s.AnnotationConfigContextLoaderUtils [SYSTEM|ANONYMOUS] : Could not detect default configuration classes for test class [com.portfolio.alert.repository.AlertThresholdRepositoryTest]: AlertThresholdRepositoryTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-11-30T12:54:58.695+05:30 INFO  [main] .b.t.c.SpringBootTestContextBootstrapper [SYSTEM|ANONYMOUS] : Found @SpringBootConfiguration com.portfolio.alert.AlertThresholdApplication for test class com.portfolio.alert.repository.AlertThresholdRepositoryTest
+2026-11-30T12:54:58.747+05:30 INFO  [main] c.p.a.r.AlertThresholdRepositoryTest     [SYSTEM|ANONYMOUS] : Starting AlertThresholdRepositoryTest using Java 21.0.11 with PID 17764 (started by DELL in C:\Real_Time_Portfolio_Alerts\market-alert-service)
+2026-11-30T12:54:58.747+05:30 DEBUG [main] c.p.a.r.AlertThresholdRepositoryTest     [SYSTEM|ANONYMOUS] : Running with Spring Boot v3.3.5, Spring v6.1.14
+2026-11-30T12:54:58.747+05:30 INFO  [main] c.p.a.r.AlertThresholdRepositoryTest     [SYSTEM|ANONYMOUS] : No active profile set, falling back to 1 default profile: "default"
+2026-11-30T12:54:59.232+05:30 INFO  [main] .s.d.r.c.RepositoryConfigurationDelegate [SYSTEM|ANONYMOUS] : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-11-30T12:54:59.380+05:30 INFO  [main] .s.d.r.c.RepositoryConfigurationDelegate [SYSTEM|ANONYMOUS] : Finished Spring Data repository scanning in 117 ms. Found 1 JPA repository interface.
+2026-11-30T12:54:59.523+05:30 INFO  [main] beddedDataSourceBeanFactoryPostProcessor [SYSTEM|ANONYMOUS] : Replacing 'dataSource' DataSource bean with embedded version
+2026-11-30T12:54:59.707+05:30 INFO  [main] o.s.j.d.e.EmbeddedDatabaseFactory        [SYSTEM|ANONYMOUS] : Starting embedded database: url='jdbc:h2:mem:2b596cca-0473-4d1a-812c-2ddfd9ec9a2e;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=false', username='sa'
+2026-11-30T12:55:00.858+05:30 INFO  [main] o.hibernate.jpa.internal.util.LogHelper  [SYSTEM|ANONYMOUS] : HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-11-30T12:55:01.097+05:30 INFO  [main] org.hibernate.Version                    [SYSTEM|ANONYMOUS] : HHH000412: Hibernate ORM core version 6.5.3.Final
+2026-11-30T12:55:01.246+05:30 INFO  [main] o.h.c.internal.RegionFactoryInitiator    [SYSTEM|ANONYMOUS] : HHH000026: Second-level cache disabled
+2026-11-30T12:55:01.754+05:30 INFO  [main] o.s.o.j.p.SpringPersistenceUnitInfo      [SYSTEM|ANONYMOUS] : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-11-30T12:55:03.736+05:30 INFO  [main] o.h.e.t.j.p.i.JtaPlatformInitiator       [SYSTEM|ANONYMOUS] : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-11-30T12:55:03.797+05:30 INFO  [main] j.LocalContainerEntityManagerFactoryBean [SYSTEM|ANONYMOUS] : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-11-30T12:55:04.394+05:30 INFO  [main] c.p.a.r.AlertThresholdRepositoryTest     [SYSTEM|ANONYMOUS] : Started AlertThresholdRepositoryTest in 5.695 seconds (process running for 18.532)
+2026-11-30T12:55:05.244+05:30 DEBUG [main] c.p.a.service.AlertThresholdServiceImpl  [SYSTEM|ANONYMOUS] : Executing setThreshold: userId='user123', stock='RELIANCE'
+2026-11-30T12:55:05.261+05:30 WARN  [main] c.p.alert.validator.ThresholdValidator   [SYSTEM|ANONYMOUS] : Validation failed: non-positive upper threshold provided (-1.00)
+2026-11-30T12:55:05.300+05:30 DEBUG [main] c.p.a.service.AlertThresholdServiceImpl  [SYSTEM|ANONYMOUS] : Executing updateThreshold: userId='user123', stock='RELIANCE'
+2026-11-30T12:55:05.306+05:30 INFO  [main] AUDIT_LOGGER                             [SYSTEM|ANONYMOUS] : ACTION=UPDATE_THRESHOLD | STATUS=SUCCESS | userId='user123' | stock='RELIANCE' | oldUpper=+5.00% | oldLower=-3.00% | newUpper=+7.50% | newLower=-4.00% | thresholdId=1
+2026-11-30T12:55:05.348+05:30 DEBUG [main] c.p.a.service.AlertThresholdServiceImpl  [SYSTEM|ANONYMOUS] : Executing setThreshold: userId='user123', stock='RELIANCE'
+2026-11-30T12:55:05.351+05:30 INFO  [main] AUDIT_LOGGER                             [SYSTEM|ANONYMOUS] : ACTION=CREATE_THRESHOLD | STATUS=SUCCESS | userId='user123' | stock='RELIANCE' | upper=+5.00% | lower=-3.00% | thresholdId=1
+2026-11-30T12:55:05.360+05:30 DEBUG [main] c.p.a.service.AlertThresholdServiceImpl  [SYSTEM|ANONYMOUS] : Executing setThreshold: userId='user123', stock='RELIANCE'
+2026-11-30T12:55:05.361+05:30 WARN  [main] c.p.alert.validator.ThresholdValidator   [SYSTEM|ANONYMOUS] : Validation failed: non-negative lower threshold provided (2.00)
+2026-11-30T12:55:05.370+05:30 DEBUG [main] c.p.a.service.AlertThresholdServiceImpl  [SYSTEM|ANONYMOUS] : Executing updateThreshold: userId='user123', stock='UNKNOWN'
+2026-11-30T12:55:05.371+05:30 WARN  [main] c.p.a.service.AlertThresholdServiceImpl  [SYSTEM|ANONYMOUS] : UpdateThreshold rejected - record not found: userId='user123', stock='UNKNOWN'
+2026-11-30T12:55:05.380+05:30 DEBUG [main] c.p.a.service.AlertThresholdServiceImpl  [SYSTEM|ANONYMOUS] : Executing deleteThreshold: userId='user123', stock='RELIANCE'
+2026-11-30T12:55:05.382+05:30 INFO  [main] AUDIT_LOGGER                             [SYSTEM|ANONYMOUS] : ACTION=DELETE_THRESHOLD | STATUS=SUCCESS | userId='user123' | stock='RELIANCE' | deletedThresholdId=1
+2026-11-30T12:55:05.387+05:30 DEBUG [main] c.p.a.service.AlertThresholdServiceImpl  [SYSTEM|ANONYMOUS] : Executing getThresholdsByUser: userId='user123'
+2026-11-30T12:55:05.388+05:30 DEBUG [main] c.p.a.service.AlertThresholdServiceImpl  [SYSTEM|ANONYMOUS] : Found 1 threshold records for userId='user123'
+2026-11-30T12:55:05.393+05:30 DEBUG [main] c.p.a.service.AlertThresholdServiceImpl  [SYSTEM|ANONYMOUS] : Executing setThreshold: userId='user123', stock='RELIANCE'
+2026-11-30T12:55:05.395+05:30 WARN  [main] c.p.a.service.AlertThresholdServiceImpl  [SYSTEM|ANONYMOUS] : SetThreshold rejected - duplicate configuration exists: userId='user123', stock='RELIANCE'
+2026-11-30T12:55:05.404+05:30 DEBUG [main] c.p.a.service.AlertThresholdServiceImpl  [SYSTEM|ANONYMOUS] : Executing getThresholdByUserAndStock: userId='user123', stock='RELIANCE'
+2026-11-30T12:55:05.424+05:30 WARN  [main] c.p.alert.validator.ThresholdValidator   [SYSTEM|ANONYMOUS] : Validation failed: null threshold values provided (upper=null, lower=-3.00)
+2026-11-30T12:55:05.424+05:30 WARN  [main] c.p.alert.validator.ThresholdValidator   [SYSTEM|ANONYMOUS] : Validation failed: null threshold values provided (upper=5.00, lower=null)
+2026-11-30T12:55:05.430+05:30 WARN  [main] c.p.alert.validator.ThresholdValidator   [SYSTEM|ANONYMOUS] : Validation failed: non-negative lower threshold provided (0)
+2026-11-30T12:55:05.432+05:30 WARN  [main] c.p.alert.validator.ThresholdValidator   [SYSTEM|ANONYMOUS] : Validation failed: non-negative lower threshold provided (2.50)
+2026-11-30T12:55:05.436+05:30 WARN  [main] c.p.alert.validator.ThresholdValidator   [SYSTEM|ANONYMOUS] : Validation failed: non-positive upper threshold provided (0)
+2026-11-30T12:55:05.438+05:30 WARN  [main] c.p.alert.validator.ThresholdValidator   [SYSTEM|ANONYMOUS] : Validation failed: non-positive upper threshold provided (-1.50)
+2026-11-30T12:55:05.478+05:30 INFO  [SpringApplicationShutdownHook] j.LocalContainerEntityManagerFactoryBean [SYSTEM|ANONYMOUS] : Closing JPA EntityManagerFactory for persistence unit 'default'
+2026-11-30T15:51:23.180+05:30 INFO  [main] c.p.alert.AlertThresholdApplication      [SYSTEM|ANONYMOUS] : Starting AlertThresholdApplication using Java 21.0.11 with PID 22596 (C:\Real_Time_Portfolio_Alerts\market-alert-service\target\classes started by DELL in C:\Real_Time_Portfolio_Alerts\market-alert-service)
+2026-11-30T15:51:23.188+05:30 DEBUG [main] c.p.alert.AlertThresholdApplication      [SYSTEM|ANONYMOUS] : Running with Spring Boot v3.3.5, Spring v6.1.14
+2026-11-30T15:51:23.189+05:30 INFO  [main] c.p.alert.AlertThresholdApplication      [SYSTEM|ANONYMOUS] : No active profile set, falling back to 1 default profile: "default"
+2026-11-30T15:51:23.797+05:30 INFO  [main] .s.d.r.c.RepositoryConfigurationDelegate [SYSTEM|ANONYMOUS] : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-11-30T15:51:23.852+05:30 INFO  [main] .s.d.r.c.RepositoryConfigurationDelegate [SYSTEM|ANONYMOUS] : Finished Spring Data repository scanning in 46 ms. Found 1 JPA repository interface.
+2026-11-30T15:51:24.325+05:30 INFO  [main] o.s.b.w.embedded.tomcat.TomcatWebServer  [SYSTEM|ANONYMOUS] : Tomcat initialized with port 8081 (http)
+2026-11-30T15:51:24.337+05:30 INFO  [main] o.apache.catalina.core.StandardService   [SYSTEM|ANONYMOUS] : Starting service [Tomcat]
+2026-11-30T15:51:24.337+05:30 INFO  [main] o.apache.catalina.core.StandardEngine    [SYSTEM|ANONYMOUS] : Starting Servlet engine: [Apache Tomcat/10.1.31]
+2026-11-30T15:51:24.394+05:30 INFO  [main] o.a.c.c.C.[Tomcat].[localhost].[/]       [SYSTEM|ANONYMOUS] : Initializing Spring embedded WebApplicationContext
+2026-11-30T15:51:24.394+05:30 INFO  [main] w.s.c.ServletWebServerApplicationContext [SYSTEM|ANONYMOUS] : Root WebApplicationContext: initialization completed in 1163 ms
+2026-11-30T15:51:24.531+05:30 INFO  [main] o.hibernate.jpa.internal.util.LogHelper  [SYSTEM|ANONYMOUS] : HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-11-30T15:51:24.607+05:30 INFO  [main] org.hibernate.Version                    [SYSTEM|ANONYMOUS] : HHH000412: Hibernate ORM core version 6.5.3.Final
+2026-11-30T15:51:24.639+05:30 INFO  [main] o.h.c.internal.RegionFactoryInitiator    [SYSTEM|ANONYMOUS] : HHH000026: Second-level cache disabled
+2026-11-30T15:51:24.945+05:30 INFO  [main] o.s.o.j.p.SpringPersistenceUnitInfo      [SYSTEM|ANONYMOUS] : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-11-30T15:51:24.973+05:30 INFO  [main] com.zaxxer.hikari.HikariDataSource       [SYSTEM|ANONYMOUS] : HikariPool-1 - Starting...
+2026-11-30T15:51:26.078+05:30 INFO  [main] com.zaxxer.hikari.pool.HikariPool        [SYSTEM|ANONYMOUS] : HikariPool-1 - Added connection org.postgresql.jdbc.PgConnection@29147c12
+2026-11-30T15:51:26.079+05:30 INFO  [main] com.zaxxer.hikari.HikariDataSource       [SYSTEM|ANONYMOUS] : HikariPool-1 - Start completed.
+2026-11-30T15:51:26.152+05:30 WARN  [main] org.hibernate.orm.deprecation            [SYSTEM|ANONYMOUS] : HHH90000025: PostgreSQLDialect does not need to be specified explicitly using 'hibernate.dialect' (remove the property setting and it will be selected by default)
+2026-11-30T15:51:27.451+05:30 INFO  [main] o.h.e.t.j.p.i.JtaPlatformInitiator       [SYSTEM|ANONYMOUS] : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-11-30T15:51:27.641+05:30 INFO  [main] j.LocalContainerEntityManagerFactoryBean [SYSTEM|ANONYMOUS] : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-11-30T15:51:28.117+05:30 WARN  [main] JpaBaseConfiguration$JpaWebConfiguration [SYSTEM|ANONYMOUS] : spring.jpa.open-in-view is enabled by default. Therefore, database queries may be performed during view rendering. Explicitly configure spring.jpa.open-in-view to disable this warning
+2026-11-30T15:51:28.705+05:30 INFO  [main] o.s.b.w.embedded.tomcat.TomcatWebServer  [SYSTEM|ANONYMOUS] : Tomcat started on port 8081 (http) with context path '/'
+2026-11-30T15:51:28.718+05:30 INFO  [main] c.p.alert.AlertThresholdApplication      [SYSTEM|ANONYMOUS] : Started AlertThresholdApplication in 6.127 seconds (process running for 6.629)
+2026-11-30T15:52:32.449+05:30 INFO  [http-nio-8081-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       [SYSTEM|ANONYMOUS] : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-11-30T15:52:32.456+05:30 INFO  [http-nio-8081-exec-1] o.s.web.servlet.DispatcherServlet        [SYSTEM|ANONYMOUS] : Initializing Servlet 'dispatcherServlet'
+2026-11-30T15:52:32.460+05:30 INFO  [http-nio-8081-exec-1] o.s.web.servlet.DispatcherServlet        [SYSTEM|ANONYMOUS] : Completed initialization in 4 ms
+2026-11-30T15:52:32.987+05:30 INFO  [http-nio-8081-exec-1] c.p.a.c.AlertThresholdController         [3a6d82b9-1a37-40f5-ac54-3ae30eb5ece0|user101] : Incoming REST POST [/api/v1/alerts/thresholds] from IP=0:0:0:0:0:0:0:1 - payload: userId=user101, stock=RELIANCE, upper=+5.00%, lower=-3.00%
+2026-11-30T15:52:33.007+05:30 DEBUG [http-nio-8081-exec-1] c.p.a.service.AlertThresholdServiceImpl  [3a6d82b9-1a37-40f5-ac54-3ae30eb5ece0|user101] : Executing setThreshold: userId='user101', stock='RELIANCE'
+2026-11-30T15:52:33.347+05:30 DEBUG [http-nio-8081-exec-1] org.hibernate.SQL                        [3a6d82b9-1a37-40f5-ac54-3ae30eb5ece0|user101] : 
+    select
+        at1_0.id 
+    from
+        alert_thresholds at1_0 
+    where
+        at1_0.user_id=? 
+        and at1_0.stock_symbol=? 
+    fetch
+        first ? rows only
+2026-11-30T15:52:33.371+05:30 WARN  [http-nio-8081-exec-1] c.p.a.service.AlertThresholdServiceImpl  [3a6d82b9-1a37-40f5-ac54-3ae30eb5ece0|user101] : SetThreshold rejected - duplicate configuration exists: userId='user101', stock='RELIANCE'
+2026-11-30T15:52:33.381+05:30 WARN  [http-nio-8081-exec-1] c.p.a.exception.GlobalExceptionHandler   [3a6d82b9-1a37-40f5-ac54-3ae30eb5ece0|user101] : Client 409 Conflict at [/api/v1/alerts/thresholds] - Threshold configuration already exists for user 'user101' and stock 'RELIANCE'. Use update API to modify.
+2026-11-30T15:52:47.071+05:30 INFO  [http-nio-8081-exec-7] c.p.a.c.AlertThresholdController         [d99743f2-a7c0-4805-94b0-f30188a0b556|user102] : Incoming REST POST [/api/v1/alerts/thresholds] from IP=0:0:0:0:0:0:0:1 - payload: userId=user102, stock=RELIANCE, upper=+5.00%, lower=-3.00%
+2026-11-30T15:52:47.071+05:30 DEBUG [http-nio-8081-exec-7] c.p.a.service.AlertThresholdServiceImpl  [d99743f2-a7c0-4805-94b0-f30188a0b556|user102] : Executing setThreshold: userId='user102', stock='RELIANCE'
+2026-11-30T15:52:47.078+05:30 DEBUG [http-nio-8081-exec-7] org.hibernate.SQL                        [d99743f2-a7c0-4805-94b0-f30188a0b556|user102] : 
+    select
+        at1_0.id 
+    from
+        alert_thresholds at1_0 
+    where
+        at1_0.user_id=? 
+        and at1_0.stock_symbol=? 
+    fetch
+        first ? rows only
+2026-11-30T15:52:47.128+05:30 DEBUG [http-nio-8081-exec-7] org.hibernate.SQL                        [d99743f2-a7c0-4805-94b0-f30188a0b556|user102] : 
+    insert 
+    into
+        alert_thresholds
+        (created_at, lower_threshold_percent, stock_symbol, updated_at, upper_threshold_percent, user_id) 
+    values
+        (?, ?, ?, ?, ?, ?) 
+    returning id
+2026-11-30T15:52:47.153+05:30 INFO  [http-nio-8081-exec-7] AUDIT_LOGGER                             [d99743f2-a7c0-4805-94b0-f30188a0b556|user102] : ACTION=CREATE_THRESHOLD | STATUS=SUCCESS | userId='user102' | stock='RELIANCE' | upper=+5.00% | lower=-3.00% | thresholdId=2
+2026-11-30T15:52:47.170+05:30 INFO  [http-nio-8081-exec-7] c.p.a.c.AlertThresholdController         [d99743f2-a7c0-4805-94b0-f30188a0b556|user102] : Completed REST POST [/api/v1/alerts/thresholds] with status=201 Created in 99ms
+2026-11-30T15:52:55.772+05:30 INFO  [http-nio-8081-exec-8] c.p.a.c.AlertThresholdController         [569fcad2-1774-4bbe-9378-824681202da5|user102] : Incoming REST GET [/api/v1/alerts/thresholds/users/user102] for user='user102'
+2026-11-30T15:52:55.775+05:30 DEBUG [http-nio-8081-exec-8] c.p.a.service.AlertThresholdServiceImpl  [569fcad2-1774-4bbe-9378-824681202da5|user102] : Executing getThresholdsByUser: userId='user102'
+2026-11-30T15:52:55.792+05:30 DEBUG [http-nio-8081-exec-8] org.hibernate.SQL                        [569fcad2-1774-4bbe-9378-824681202da5|user102] : 
+    select
+        at1_0.id,
+        at1_0.created_at,
+        at1_0.lower_threshold_percent,
+        at1_0.stock_symbol,
+        at1_0.updated_at,
+        at1_0.upper_threshold_percent,
+        at1_0.user_id 
+    from
+        alert_thresholds at1_0 
+    where
+        at1_0.user_id=?
+2026-11-30T15:52:55.792+05:30 DEBUG [http-nio-8081-exec-8] c.p.a.service.AlertThresholdServiceImpl  [569fcad2-1774-4bbe-9378-824681202da5|user102] : Found 1 threshold records for userId='user102'
+2026-11-30T15:52:55.792+05:30 INFO  [http-nio-8081-exec-8] c.p.a.c.AlertThresholdController         [569fcad2-1774-4bbe-9378-824681202da5|user102] : Completed REST GET [/api/v1/alerts/thresholds/users/user102] with status=200 OK, count=1 in 20ms
+2026-11-30T15:53:04.872+05:30 INFO  [http-nio-8081-exec-2] c.p.a.c.AlertThresholdController         [6919d26a-1c5f-4455-80e2-d39c4355463e|user101] : Incoming REST PUT [/api/v1/alerts/thresholds/users/user101/stocks/RELIANCE] for user='user101', stock='RELIANCE' - payload: upper=+7.50%, lower=-4.55%
+2026-11-30T15:53:04.872+05:30 DEBUG [http-nio-8081-exec-2] c.p.a.service.AlertThresholdServiceImpl  [6919d26a-1c5f-4455-80e2-d39c4355463e|user101] : Executing updateThreshold: userId='user101', stock='RELIANCE'
+2026-11-30T15:53:04.872+05:30 DEBUG [http-nio-8081-exec-2] org.hibernate.SQL                        [6919d26a-1c5f-4455-80e2-d39c4355463e|user101] : 
+    select
+        at1_0.id,
+        at1_0.created_at,
+        at1_0.lower_threshold_percent,
+        at1_0.stock_symbol,
+        at1_0.updated_at,
+        at1_0.upper_threshold_percent,
+        at1_0.user_id 
+    from
+        alert_thresholds at1_0 
+    where
+        at1_0.user_id=? 
+        and at1_0.stock_symbol=?
+2026-11-30T15:53:04.881+05:30 INFO  [http-nio-8081-exec-2] AUDIT_LOGGER                             [6919d26a-1c5f-4455-80e2-d39c4355463e|user101] : ACTION=UPDATE_THRESHOLD | STATUS=SUCCESS | userId='user101' | stock='RELIANCE' | oldUpper=+5.00% | oldLower=-3.00% | newUpper=+7.50% | newLower=-4.55% | thresholdId=1
+2026-11-30T15:53:04.889+05:30 DEBUG [http-nio-8081-exec-2] org.hibernate.SQL                        [6919d26a-1c5f-4455-80e2-d39c4355463e|user101] : 
+    update
+        alert_thresholds 
+    set
+        lower_threshold_percent=?,
+        stock_symbol=?,
+        updated_at=?,
+        upper_threshold_percent=?,
+        user_id=? 
+    where
+        id=?
+2026-11-30T15:53:04.897+05:30 INFO  [http-nio-8081-exec-2] c.p.a.c.AlertThresholdController         [6919d26a-1c5f-4455-80e2-d39c4355463e|user101] : Completed REST PUT [/api/v1/alerts/thresholds/users/user101/stocks/RELIANCE] with status=200 OK in 25ms
+2026-11-30T15:53:13.491+05:30 INFO  [http-nio-8081-exec-4] c.p.a.c.AlertThresholdController         [2a9acb92-08a9-4918-bb8a-b308da38b8b6|user101] : Incoming REST DELETE [/api/v1/alerts/thresholds/users/user101/stocks/RELIANCE] for user='user101', stock='RELIANCE'
+2026-11-30T15:53:13.494+05:30 DEBUG [http-nio-8081-exec-4] c.p.a.service.AlertThresholdServiceImpl  [2a9acb92-08a9-4918-bb8a-b308da38b8b6|user101] : Executing deleteThreshold: userId='user101', stock='RELIANCE'
+2026-11-30T15:53:13.495+05:30 DEBUG [http-nio-8081-exec-4] org.hibernate.SQL                        [2a9acb92-08a9-4918-bb8a-b308da38b8b6|user101] : 
+    select
+        at1_0.id,
+        at1_0.created_at,
+        at1_0.lower_threshold_percent,
+        at1_0.stock_symbol,
+        at1_0.updated_at,
+        at1_0.upper_threshold_percent,
+        at1_0.user_id 
+    from
+        alert_thresholds at1_0 
+    where
+        at1_0.user_id=? 
+        and at1_0.stock_symbol=?
+2026-11-30T15:53:13.503+05:30 INFO  [http-nio-8081-exec-4] AUDIT_LOGGER                             [2a9acb92-08a9-4918-bb8a-b308da38b8b6|user101] : ACTION=DELETE_THRESHOLD | STATUS=SUCCESS | userId='user101' | stock='RELIANCE' | deletedThresholdId=1
+2026-11-30T15:53:13.503+05:30 DEBUG [http-nio-8081-exec-4] org.hibernate.SQL                        [2a9acb92-08a9-4918-bb8a-b308da38b8b6|user101] : 
+    delete 
+    from
+        alert_thresholds 
+    where
+        id=?
+2026-11-30T15:53:13.513+05:30 INFO  [http-nio-8081-exec-4] c.p.a.c.AlertThresholdController         [2a9acb92-08a9-4918-bb8a-b308da38b8b6|user101] : Completed REST DELETE [/api/v1/alerts/thresholds/users/user101/stocks/RELIANCE] with status=204 No Content in 22ms
+2026-11-30T15:53:18.727+05:30 INFO  [http-nio-8081-exec-5] c.p.a.c.AlertThresholdController         [9ab94eb8-1ace-4899-9a6d-faea72219c18|user102] : Incoming REST GET [/api/v1/alerts/thresholds/users/user102] for user='user102'
+2026-11-30T15:53:18.727+05:30 DEBUG [http-nio-8081-exec-5] c.p.a.service.AlertThresholdServiceImpl  [9ab94eb8-1ace-4899-9a6d-faea72219c18|user102] : Executing getThresholdsByUser: userId='user102'
+2026-11-30T15:53:18.727+05:30 DEBUG [http-nio-8081-exec-5] org.hibernate.SQL                        [9ab94eb8-1ace-4899-9a6d-faea72219c18|user102] : 
+    select
+        at1_0.id,
+        at1_0.created_at,
+        at1_0.lower_threshold_percent,
+        at1_0.stock_symbol,
+        at1_0.updated_at,
+        at1_0.upper_threshold_percent,
+        at1_0.user_id 
+    from
+        alert_thresholds at1_0 
+    where
+        at1_0.user_id=?
+2026-11-30T15:53:18.731+05:30 DEBUG [http-nio-8081-exec-5] c.p.a.service.AlertThresholdServiceImpl  [9ab94eb8-1ace-4899-9a6d-faea72219c18|user102] : Found 1 threshold records for userId='user102'
+2026-11-30T15:53:18.731+05:30 INFO  [http-nio-8081-exec-5] c.p.a.c.AlertThresholdController         [9ab94eb8-1ace-4899-9a6d-faea72219c18|user102] : Completed REST GET [/api/v1/alerts/thresholds/users/user102] with status=200 OK, count=1 in 4ms
+2026-11-30T15:53:24.793+05:30 INFO  [http-nio-8081-exec-10] c.p.a.c.AlertThresholdController         [1d458af8-ce55-4630-bd1a-5fdb3408c85a|user101] : Incoming REST GET [/api/v1/alerts/thresholds/users/user101] for user='user101'
+2026-11-30T15:53:24.795+05:30 DEBUG [http-nio-8081-exec-10] c.p.a.service.AlertThresholdServiceImpl  [1d458af8-ce55-4630-bd1a-5fdb3408c85a|user101] : Executing getThresholdsByUser: userId='user101'
+2026-11-30T15:53:24.797+05:30 DEBUG [http-nio-8081-exec-10] org.hibernate.SQL                        [1d458af8-ce55-4630-bd1a-5fdb3408c85a|user101] : 
+    select
+        at1_0.id,
+        at1_0.created_at,
+        at1_0.lower_threshold_percent,
+        at1_0.stock_symbol,
+        at1_0.updated_at,
+        at1_0.upper_threshold_percent,
+        at1_0.user_id 
+    from
+        alert_thresholds at1_0 
+    where
+        at1_0.user_id=?
+2026-11-30T15:53:24.799+05:30 DEBUG [http-nio-8081-exec-10] c.p.a.service.AlertThresholdServiceImpl  [1d458af8-ce55-4630-bd1a-5fdb3408c85a|user101] : Found 0 threshold records for userId='user101'
+2026-11-30T15:53:24.799+05:30 INFO  [http-nio-8081-exec-10] c.p.a.c.AlertThresholdController         [1d458af8-ce55-4630-bd1a-5fdb3408c85a|user101] : Completed REST GET [/api/v1/alerts/thresholds/users/user101] with status=200 OK, count=0 in 6ms
+2026-11-30T16:29:55.446+05:30 INFO  [SpringApplicationShutdownHook] j.LocalContainerEntityManagerFactoryBean [SYSTEM|ANONYMOUS] : Closing JPA EntityManagerFactory for persistence unit 'default'
+2026-11-30T16:29:55.461+05:30 INFO  [SpringApplicationShutdownHook] com.zaxxer.hikari.HikariDataSource       [SYSTEM|ANONYMOUS] : HikariPool-1 - Shutdown initiated...
+2026-11-30T16:29:55.472+05:30 INFO  [SpringApplicationShutdownHook] com.zaxxer.hikari.HikariDataSource       [SYSTEM|ANONYMOUS] : HikariPool-1 - Shutdown completed.
+2026-11-30T16:55:31.443+05:30 INFO  [main] c.p.a.c.AlertThresholdControllerTest     [SYSTEM|ANONYMOUS] : Starting AlertThresholdControllerTest using Java 21.0.11 with PID 18512 (started by DELL in C:\Real_Time_Portfolio_Alerts\market-alert-service)
+2026-11-30T16:55:31.446+05:30 DEBUG [main] c.p.a.c.AlertThresholdControllerTest     [SYSTEM|ANONYMOUS] : Running with Spring Boot v3.3.5, Spring v6.1.14
+2026-11-30T16:55:31.448+05:30 INFO  [main] c.p.a.c.AlertThresholdControllerTest     [SYSTEM|ANONYMOUS] : No active profile set, falling back to 1 default profile: "default"
+2026-11-30T16:55:36.362+05:30 INFO  [main] o.s.b.t.m.w.SpringBootMockServletContext [SYSTEM|ANONYMOUS] : Initializing Spring TestDispatcherServlet ''
+2026-11-30T16:55:36.362+05:30 INFO  [main] o.s.t.web.servlet.TestDispatcherServlet  [SYSTEM|ANONYMOUS] : Initializing Servlet ''
+2026-11-30T16:55:36.362+05:30 INFO  [main] o.s.t.web.servlet.TestDispatcherServlet  [SYSTEM|ANONYMOUS] : Completed initialization in 0 ms
+2026-11-30T16:55:36.415+05:30 INFO  [main] c.p.a.c.AlertThresholdControllerTest     [SYSTEM|ANONYMOUS] : Started AlertThresholdControllerTest in 6.224 seconds (process running for 8.804)
+2026-11-30T16:55:36.713+05:30 INFO  [main] c.p.a.c.AlertThresholdController         [4be65dea-959b-41bd-8664-1014a43f6b3c|user123] : Incoming REST GET [/api/v1/alerts/thresholds/users/user123/stocks/WIPRO] for user='user123', stock='WIPRO'
+2026-11-30T16:55:36.735+05:30 WARN  [main] c.p.a.exception.GlobalExceptionHandler   [4be65dea-959b-41bd-8664-1014a43f6b3c|user123] : Client 404 Not Found at [/api/v1/alerts/thresholds/users/user123/stocks/WIPRO] - Not found
+2026-11-30T16:55:37.366+05:30 INFO  [main] c.p.a.c.AlertThresholdController         [76ac096c-d153-4026-adad-b13561d630db|user123] : Incoming REST POST [/api/v1/alerts/thresholds] from IP=127.0.0.1 - payload: userId=user123, stock=TCS, upper=+4.50%, lower=-2.50%
+2026-11-30T16:55:37.366+05:30 WARN  [main] c.p.a.exception.GlobalExceptionHandler   [76ac096c-d153-4026-adad-b13561d630db|user123] : Client 409 Conflict at [/api/v1/alerts/thresholds] - Threshold already exists
+2026-11-30T16:55:37.408+05:30 INFO  [main] c.p.a.c.AlertThresholdController         [6cf1cfa8-e65e-4daf-b3db-8a29070c895a|user123] : Incoming REST PUT [/api/v1/alerts/thresholds/users/user123/stocks/TCS] for user='user123', stock='TCS' - payload: upper=+6.00%, lower=-3.50%
+2026-11-30T16:55:37.412+05:30 INFO  [main] c.p.a.c.AlertThresholdController         [6cf1cfa8-e65e-4daf-b3db-8a29070c895a|user123] : Completed REST PUT [/api/v1/alerts/thresholds/users/user123/stocks/TCS] with status=200 OK in 4ms
+2026-11-30T16:55:37.442+05:30 INFO  [main] c.p.a.c.AlertThresholdController         [66f85ae5-81d0-4c13-8f3f-4edb4b67fca8|user123] : Incoming REST DELETE [/api/v1/alerts/thresholds/users/user123/stocks/INFY] for user='user123', stock='INFY'
+2026-11-30T16:55:37.444+05:30 INFO  [main] c.p.a.c.AlertThresholdController         [66f85ae5-81d0-4c13-8f3f-4edb4b67fca8|user123] : Completed REST DELETE [/api/v1/alerts/thresholds/users/user123/stocks/INFY] with status=204 No Content in 2ms
+2026-11-30T16:55:37.458+05:30 INFO  [main] c.p.a.c.AlertThresholdController         [2fd5ab31-f47c-4b81-91a5-b4be9f2ee442|user123] : Incoming REST POST [/api/v1/alerts/thresholds] from IP=127.0.0.1 - payload: userId=user123, stock=TCS, upper=+4.50%, lower=-2.50%
+2026-11-30T16:55:37.459+05:30 INFO  [main] c.p.a.c.AlertThresholdController         [2fd5ab31-f47c-4b81-91a5-b4be9f2ee442|user123] : Completed REST POST [/api/v1/alerts/thresholds] with status=201 Created in 1ms
+2026-11-30T16:55:37.473+05:30 INFO  [main] c.p.a.c.AlertThresholdController         [8d50f053-fc88-4711-a517-303000124792|user123] : Incoming REST GET [/api/v1/alerts/thresholds/users/user123] for user='user123'
+2026-11-30T16:55:37.474+05:30 INFO  [main] c.p.a.c.AlertThresholdController         [8d50f053-fc88-4711-a517-303000124792|user123] : Completed REST GET [/api/v1/alerts/thresholds/users/user123] with status=200 OK, count=1 in 1ms
+2026-11-30T16:55:37.516+05:30 WARN  [main] c.p.a.exception.GlobalExceptionHandler   [3274c912-6276-4b13-9cda-e18f01bf741f|ANONYMOUS] : Validation failure at [/api/v1/alerts/thresholds] - Invalid fields: {lowerThresholdPercent=Lower threshold must be less than 0% (negative movement)}
+2026-11-30T16:55:37.871+05:30 ERROR [main] c.p.a.exception.GlobalExceptionHandler   [SYSTEM|ANONYMOUS] : Unhandled 500 Server Error at [/api/v1/alerts/thresholds] - Exception: Crash
+
+java.lang.RuntimeException: Crash
+	at com.portfolio.alert.dto.DtoAndEntityTest.testGlobalExceptionHandler(DtoAndEntityTest.java:84)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:728)
+	at org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:60)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$ValidatingInvocation.proceed(InvocationInterceptorChain.java:131)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:156)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:147)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestMethod(TimeoutExtension.java:86)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(InterceptingExecutableInvoker.java:103)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.lambda$invoke$0(InterceptingExecutableInvoker.java:93)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:106)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:64)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.chainAndInvoke(InvocationInterceptorChain.java:45)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.invoke(InvocationInterceptorChain.java:37)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:92)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:86)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.lambda$invokeTestMethod$7(TestMethodTestDescriptor.java:218)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.invokeTestMethod(TestMethodTestDescriptor.java:214)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:139)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:69)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:156)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:146)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:144)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:143)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:100)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:160)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:146)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:144)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:143)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:100)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:160)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:146)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:144)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:143)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:100)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:35)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:57)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:54)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:198)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:169)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:93)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.lambda$execute$0(EngineExecutionOrchestrator.java:58)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.withInterceptedStreams(EngineExecutionOrchestrator.java:141)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:57)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:103)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:85)
+	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:47)
+	at org.apache.maven.surefire.junitplatform.LazyLauncher.execute(LazyLauncher.java:56)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.execute(JUnitPlatformProvider.java:184)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:148)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invoke(JUnitPlatformProvider.java:122)
+	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:385)
+	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:162)
+	at org.apache.maven.surefire.booter.ForkedBooter.run(ForkedBooter.java:507)
+	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:495)
+
+2026-11-30T16:55:37.908+05:30 INFO  [main] t.c.s.AnnotationConfigContextLoaderUtils [SYSTEM|ANONYMOUS] : Could not detect default configuration classes for test class [com.portfolio.alert.repository.AlertThresholdRepositoryTest]: AlertThresholdRepositoryTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-11-30T16:55:37.966+05:30 INFO  [main] .b.t.c.SpringBootTestContextBootstrapper [SYSTEM|ANONYMOUS] : Found @SpringBootConfiguration com.portfolio.alert.AlertThresholdApplication for test class com.portfolio.alert.repository.AlertThresholdRepositoryTest
+2026-11-30T16:55:38.032+05:30 INFO  [main] c.p.a.r.AlertThresholdRepositoryTest     [SYSTEM|ANONYMOUS] : Starting AlertThresholdRepositoryTest using Java 21.0.11 with PID 18512 (started by DELL in C:\Real_Time_Portfolio_Alerts\market-alert-service)
+2026-11-30T16:55:38.032+05:30 DEBUG [main] c.p.a.r.AlertThresholdRepositoryTest     [SYSTEM|ANONYMOUS] : Running with Spring Boot v3.3.5, Spring v6.1.14
+2026-11-30T16:55:38.032+05:30 INFO  [main] c.p.a.r.AlertThresholdRepositoryTest     [SYSTEM|ANONYMOUS] : No active profile set, falling back to 1 default profile: "default"
+2026-11-30T16:55:38.356+05:30 INFO  [main] .s.d.r.c.RepositoryConfigurationDelegate [SYSTEM|ANONYMOUS] : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-11-30T16:55:38.466+05:30 INFO  [main] .s.d.r.c.RepositoryConfigurationDelegate [SYSTEM|ANONYMOUS] : Finished Spring Data repository scanning in 93 ms. Found 1 JPA repository interface.
+2026-11-30T16:55:38.563+05:30 INFO  [main] beddedDataSourceBeanFactoryPostProcessor [SYSTEM|ANONYMOUS] : Replacing 'dataSource' DataSource bean with embedded version
+2026-11-30T16:55:38.723+05:30 INFO  [main] o.s.j.d.e.EmbeddedDatabaseFactory        [SYSTEM|ANONYMOUS] : Starting embedded database: url='jdbc:h2:mem:8956f01e-8902-4788-a9f2-a46cc7f60a60;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=false', username='sa'
+2026-11-30T16:55:39.852+05:30 INFO  [main] o.hibernate.jpa.internal.util.LogHelper  [SYSTEM|ANONYMOUS] : HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-11-30T16:55:40.017+05:30 INFO  [main] org.hibernate.Version                    [SYSTEM|ANONYMOUS] : HHH000412: Hibernate ORM core version 6.5.3.Final
+2026-11-30T16:55:40.097+05:30 INFO  [main] o.h.c.internal.RegionFactoryInitiator    [SYSTEM|ANONYMOUS] : HHH000026: Second-level cache disabled
+2026-11-30T16:55:40.406+05:30 INFO  [main] o.s.o.j.p.SpringPersistenceUnitInfo      [SYSTEM|ANONYMOUS] : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-11-30T16:55:41.954+05:30 INFO  [main] o.h.e.t.j.p.i.JtaPlatformInitiator       [SYSTEM|ANONYMOUS] : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-11-30T16:55:42.031+05:30 INFO  [main] j.LocalContainerEntityManagerFactoryBean [SYSTEM|ANONYMOUS] : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-11-30T16:55:42.706+05:30 INFO  [main] c.p.a.r.AlertThresholdRepositoryTest     [SYSTEM|ANONYMOUS] : Started AlertThresholdRepositoryTest in 4.74 seconds (process running for 15.097)
+2026-11-30T16:55:43.769+05:30 DEBUG [main] c.p.a.service.AlertThresholdServiceImpl  [SYSTEM|ANONYMOUS] : Executing setThreshold: userId='user123', stock='RELIANCE'
+2026-11-30T16:55:43.781+05:30 WARN  [main] c.p.alert.validator.ThresholdValidator   [SYSTEM|ANONYMOUS] : Validation failed: non-positive upper threshold provided (-1.00)
+2026-11-30T16:55:43.831+05:30 DEBUG [main] c.p.a.service.AlertThresholdServiceImpl  [SYSTEM|ANONYMOUS] : Executing updateThreshold: userId='user123', stock='RELIANCE'
+2026-11-30T16:55:43.844+05:30 INFO  [main] AUDIT_LOGGER                             [SYSTEM|ANONYMOUS] : ACTION=UPDATE_THRESHOLD | STATUS=SUCCESS | userId='user123' | stock='RELIANCE' | oldUpper=+5.00% | oldLower=-3.00% | newUpper=+7.50% | newLower=-4.00% | thresholdId=1
+2026-11-30T16:55:43.876+05:30 DEBUG [main] c.p.a.service.AlertThresholdServiceImpl  [SYSTEM|ANONYMOUS] : Executing setThreshold: userId='user123', stock='RELIANCE'
+2026-11-30T16:55:43.876+05:30 INFO  [main] AUDIT_LOGGER                             [SYSTEM|ANONYMOUS] : ACTION=CREATE_THRESHOLD | STATUS=SUCCESS | userId='user123' | stock='RELIANCE' | upper=+5.00% | lower=-3.00% | thresholdId=1
+2026-11-30T16:55:43.891+05:30 DEBUG [main] c.p.a.service.AlertThresholdServiceImpl  [SYSTEM|ANONYMOUS] : Executing setThreshold: userId='user123', stock='RELIANCE'
+2026-11-30T16:55:43.893+05:30 WARN  [main] c.p.alert.validator.ThresholdValidator   [SYSTEM|ANONYMOUS] : Validation failed: non-negative lower threshold provided (2.00)
+2026-11-30T16:55:43.902+05:30 DEBUG [main] c.p.a.service.AlertThresholdServiceImpl  [SYSTEM|ANONYMOUS] : Executing updateThreshold: userId='user123', stock='UNKNOWN'
+2026-11-30T16:55:43.903+05:30 WARN  [main] c.p.a.service.AlertThresholdServiceImpl  [SYSTEM|ANONYMOUS] : UpdateThreshold rejected - record not found: userId='user123', stock='UNKNOWN'
+2026-11-30T16:55:43.913+05:30 DEBUG [main] c.p.a.service.AlertThresholdServiceImpl  [SYSTEM|ANONYMOUS] : Executing deleteThreshold: userId='user123', stock='RELIANCE'
+2026-11-30T16:55:43.915+05:30 INFO  [main] AUDIT_LOGGER                             [SYSTEM|ANONYMOUS] : ACTION=DELETE_THRESHOLD | STATUS=SUCCESS | userId='user123' | stock='RELIANCE' | deletedThresholdId=1
+2026-11-30T16:55:43.922+05:30 DEBUG [main] c.p.a.service.AlertThresholdServiceImpl  [SYSTEM|ANONYMOUS] : Executing getThresholdsByUser: userId='user123'
+2026-11-30T16:55:43.923+05:30 DEBUG [main] c.p.a.service.AlertThresholdServiceImpl  [SYSTEM|ANONYMOUS] : Found 1 threshold records for userId='user123'
+2026-11-30T16:55:43.930+05:30 DEBUG [main] c.p.a.service.AlertThresholdServiceImpl  [SYSTEM|ANONYMOUS] : Executing setThreshold: userId='user123', stock='RELIANCE'
+2026-11-30T16:55:43.932+05:30 WARN  [main] c.p.a.service.AlertThresholdServiceImpl  [SYSTEM|ANONYMOUS] : SetThreshold rejected - duplicate configuration exists: userId='user123', stock='RELIANCE'
+2026-11-30T16:55:43.940+05:30 DEBUG [main] c.p.a.service.AlertThresholdServiceImpl  [SYSTEM|ANONYMOUS] : Executing getThresholdByUserAndStock: userId='user123', stock='RELIANCE'
+2026-11-30T16:55:43.966+05:30 WARN  [main] c.p.alert.validator.ThresholdValidator   [SYSTEM|ANONYMOUS] : Validation failed: null threshold values provided (upper=null, lower=-3.00)
+2026-11-30T16:55:43.970+05:30 WARN  [main] c.p.alert.validator.ThresholdValidator   [SYSTEM|ANONYMOUS] : Validation failed: null threshold values provided (upper=5.00, lower=null)
+2026-11-30T16:55:43.975+05:30 WARN  [main] c.p.alert.validator.ThresholdValidator   [SYSTEM|ANONYMOUS] : Validation failed: non-negative lower threshold provided (0)
+2026-11-30T16:55:43.976+05:30 WARN  [main] c.p.alert.validator.ThresholdValidator   [SYSTEM|ANONYMOUS] : Validation failed: non-negative lower threshold provided (2.50)
+2026-11-30T16:55:43.980+05:30 WARN  [main] c.p.alert.validator.ThresholdValidator   [SYSTEM|ANONYMOUS] : Validation failed: non-positive upper threshold provided (0)
+2026-11-30T16:55:43.982+05:30 WARN  [main] c.p.alert.validator.ThresholdValidator   [SYSTEM|ANONYMOUS] : Validation failed: non-positive upper threshold provided (-1.50)
+2026-11-30T16:55:44.023+05:30 INFO  [SpringApplicationShutdownHook] j.LocalContainerEntityManagerFactoryBean [SYSTEM|ANONYMOUS] : Closing JPA EntityManagerFactory for persistence unit 'default'
