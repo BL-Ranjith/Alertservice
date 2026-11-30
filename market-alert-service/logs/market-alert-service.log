@@ -435,3 +435,138 @@ java.lang.RuntimeException: Crash
 2026-11-30T16:55:43.980+05:30 WARN  [main] c.p.alert.validator.ThresholdValidator   [SYSTEM|ANONYMOUS] : Validation failed: non-positive upper threshold provided (0)
 2026-11-30T16:55:43.982+05:30 WARN  [main] c.p.alert.validator.ThresholdValidator   [SYSTEM|ANONYMOUS] : Validation failed: non-positive upper threshold provided (-1.50)
 2026-11-30T16:55:44.023+05:30 INFO  [SpringApplicationShutdownHook] j.LocalContainerEntityManagerFactoryBean [SYSTEM|ANONYMOUS] : Closing JPA EntityManagerFactory for persistence unit 'default'
+2026-11-30T17:13:34.206+05:30 INFO  [main] c.p.alert.AlertThresholdApplication      [SYSTEM|ANONYMOUS] : Starting AlertThresholdApplication using Java 21.0.11 with PID 25480 (C:\Real_Time_Portfolio_Alerts\market-alert-service\target\classes started by DELL in C:\Real_Time_Portfolio_Alerts\market-alert-service)
+2026-11-30T17:13:34.207+05:30 DEBUG [main] c.p.alert.AlertThresholdApplication      [SYSTEM|ANONYMOUS] : Running with Spring Boot v3.3.5, Spring v6.1.14
+2026-11-30T17:13:34.208+05:30 INFO  [main] c.p.alert.AlertThresholdApplication      [SYSTEM|ANONYMOUS] : No active profile set, falling back to 1 default profile: "default"
+2026-11-30T17:13:34.750+05:30 INFO  [main] .s.d.r.c.RepositoryConfigurationDelegate [SYSTEM|ANONYMOUS] : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-11-30T17:13:34.800+05:30 INFO  [main] .s.d.r.c.RepositoryConfigurationDelegate [SYSTEM|ANONYMOUS] : Finished Spring Data repository scanning in 44 ms. Found 1 JPA repository interface.
+2026-11-30T17:13:35.225+05:30 INFO  [main] o.s.b.w.embedded.tomcat.TomcatWebServer  [SYSTEM|ANONYMOUS] : Tomcat initialized with port 8081 (http)
+2026-11-30T17:13:35.235+05:30 INFO  [main] o.apache.catalina.core.StandardService   [SYSTEM|ANONYMOUS] : Starting service [Tomcat]
+2026-11-30T17:13:35.235+05:30 INFO  [main] o.apache.catalina.core.StandardEngine    [SYSTEM|ANONYMOUS] : Starting Servlet engine: [Apache Tomcat/10.1.31]
+2026-11-30T17:13:35.288+05:30 INFO  [main] o.a.c.c.C.[Tomcat].[localhost].[/]       [SYSTEM|ANONYMOUS] : Initializing Spring embedded WebApplicationContext
+2026-11-30T17:13:35.289+05:30 INFO  [main] w.s.c.ServletWebServerApplicationContext [SYSTEM|ANONYMOUS] : Root WebApplicationContext: initialization completed in 1033 ms
+2026-11-30T17:13:35.404+05:30 INFO  [main] o.hibernate.jpa.internal.util.LogHelper  [SYSTEM|ANONYMOUS] : HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-11-30T17:13:35.449+05:30 INFO  [main] org.hibernate.Version                    [SYSTEM|ANONYMOUS] : HHH000412: Hibernate ORM core version 6.5.3.Final
+2026-11-30T17:13:35.485+05:30 INFO  [main] o.h.c.internal.RegionFactoryInitiator    [SYSTEM|ANONYMOUS] : HHH000026: Second-level cache disabled
+2026-11-30T17:13:35.756+05:30 INFO  [main] o.s.o.j.p.SpringPersistenceUnitInfo      [SYSTEM|ANONYMOUS] : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-11-30T17:13:35.779+05:30 INFO  [main] com.zaxxer.hikari.HikariDataSource       [SYSTEM|ANONYMOUS] : HikariPool-1 - Starting...
+2026-11-30T17:13:36.087+05:30 INFO  [main] com.zaxxer.hikari.pool.HikariPool        [SYSTEM|ANONYMOUS] : HikariPool-1 - Added connection org.postgresql.jdbc.PgConnection@33e50ff2
+2026-11-30T17:13:36.088+05:30 INFO  [main] com.zaxxer.hikari.HikariDataSource       [SYSTEM|ANONYMOUS] : HikariPool-1 - Start completed.
+2026-11-30T17:13:36.149+05:30 WARN  [main] org.hibernate.orm.deprecation            [SYSTEM|ANONYMOUS] : HHH90000025: PostgreSQLDialect does not need to be specified explicitly using 'hibernate.dialect' (remove the property setting and it will be selected by default)
+2026-11-30T17:13:36.903+05:30 INFO  [main] o.h.e.t.j.p.i.JtaPlatformInitiator       [SYSTEM|ANONYMOUS] : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-11-30T17:13:36.999+05:30 INFO  [main] j.LocalContainerEntityManagerFactoryBean [SYSTEM|ANONYMOUS] : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-11-30T17:13:37.306+05:30 WARN  [main] JpaBaseConfiguration$JpaWebConfiguration [SYSTEM|ANONYMOUS] : spring.jpa.open-in-view is enabled by default. Therefore, database queries may be performed during view rendering. Explicitly configure spring.jpa.open-in-view to disable this warning
+2026-11-30T17:13:37.567+05:30 INFO  [main] o.s.b.w.embedded.tomcat.TomcatWebServer  [SYSTEM|ANONYMOUS] : Tomcat started on port 8081 (http) with context path '/'
+2026-11-30T17:13:37.574+05:30 INFO  [main] c.p.alert.AlertThresholdApplication      [SYSTEM|ANONYMOUS] : Started AlertThresholdApplication in 3.945 seconds (process running for 4.373)
+2026-11-30T17:13:55.523+05:30 INFO  [http-nio-8081-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       [SYSTEM|ANONYMOUS] : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-11-30T17:13:55.523+05:30 INFO  [http-nio-8081-exec-1] o.s.web.servlet.DispatcherServlet        [SYSTEM|ANONYMOUS] : Initializing Servlet 'dispatcherServlet'
+2026-11-30T17:13:55.523+05:30 INFO  [http-nio-8081-exec-1] o.s.web.servlet.DispatcherServlet        [SYSTEM|ANONYMOUS] : Completed initialization in 0 ms
+2026-11-30T17:13:55.923+05:30 INFO  [http-nio-8081-exec-1] c.p.a.c.AlertThresholdController         [f2b246da-9c91-42fd-860a-6a5836d0cecd|user103] : Incoming REST POST [/api/v1/alerts/thresholds] from IP=0:0:0:0:0:0:0:1 - payload: userId=user103, stock=RELIANCE, upper=+5.00%, lower=-3.00%
+2026-11-30T17:13:55.949+05:30 DEBUG [http-nio-8081-exec-1] c.p.a.service.AlertThresholdServiceImpl  [f2b246da-9c91-42fd-860a-6a5836d0cecd|user103] : Executing setThreshold: userId='user103', stock='RELIANCE'
+2026-11-30T17:13:56.273+05:30 DEBUG [http-nio-8081-exec-1] org.hibernate.SQL                        [f2b246da-9c91-42fd-860a-6a5836d0cecd|user103] : 
+    select
+        at1_0.id 
+    from
+        alert_thresholds at1_0 
+    where
+        at1_0.user_id=? 
+        and at1_0.stock_symbol=? 
+    fetch
+        first ? rows only
+2026-11-30T17:13:56.365+05:30 DEBUG [http-nio-8081-exec-1] org.hibernate.SQL                        [f2b246da-9c91-42fd-860a-6a5836d0cecd|user103] : 
+    insert 
+    into
+        alert_thresholds
+        (created_at, lower_threshold_percent, stock_symbol, updated_at, upper_threshold_percent, user_id) 
+    values
+        (?, ?, ?, ?, ?, ?) 
+    returning id
+2026-11-30T17:13:56.423+05:30 INFO  [http-nio-8081-exec-1] AUDIT_LOGGER                             [f2b246da-9c91-42fd-860a-6a5836d0cecd|user103] : ACTION=CREATE_THRESHOLD | STATUS=SUCCESS | userId='user103' | stock='RELIANCE' | upper=+5.00% | lower=-3.00% | thresholdId=3
+2026-11-30T17:13:56.450+05:30 INFO  [http-nio-8081-exec-1] c.p.a.c.AlertThresholdController         [f2b246da-9c91-42fd-860a-6a5836d0cecd|user103] : Completed REST POST [/api/v1/alerts/thresholds] with status=201 Created in 527ms
+2026-11-30T17:14:06.409+05:30 INFO  [http-nio-8081-exec-5] c.p.a.c.AlertThresholdController         [fe712d0a-a484-4192-9956-4d4cfd70e0ad|user103] : Incoming REST GET [/api/v1/alerts/thresholds/users/user103] for user='user103'
+2026-11-30T17:14:06.413+05:30 DEBUG [http-nio-8081-exec-5] c.p.a.service.AlertThresholdServiceImpl  [fe712d0a-a484-4192-9956-4d4cfd70e0ad|user103] : Executing getThresholdsByUser: userId='user103'
+2026-11-30T17:14:06.437+05:30 DEBUG [http-nio-8081-exec-5] org.hibernate.SQL                        [fe712d0a-a484-4192-9956-4d4cfd70e0ad|user103] : 
+    select
+        at1_0.id,
+        at1_0.created_at,
+        at1_0.lower_threshold_percent,
+        at1_0.stock_symbol,
+        at1_0.updated_at,
+        at1_0.upper_threshold_percent,
+        at1_0.user_id 
+    from
+        alert_thresholds at1_0 
+    where
+        at1_0.user_id=?
+2026-11-30T17:14:06.444+05:30 DEBUG [http-nio-8081-exec-5] c.p.a.service.AlertThresholdServiceImpl  [fe712d0a-a484-4192-9956-4d4cfd70e0ad|user103] : Found 1 threshold records for userId='user103'
+2026-11-30T17:14:06.446+05:30 INFO  [http-nio-8081-exec-5] c.p.a.c.AlertThresholdController         [fe712d0a-a484-4192-9956-4d4cfd70e0ad|user103] : Completed REST GET [/api/v1/alerts/thresholds/users/user103] with status=200 OK, count=1 in 37ms
+2026-11-30T17:14:20.701+05:30 INFO  [http-nio-8081-exec-6] c.p.a.c.AlertThresholdController         [5ddff635-3da8-4ce9-8c5b-e7a7e2d5f79e|user103] : Incoming REST PUT [/api/v1/alerts/thresholds/users/user103/stocks/RELIANCE] for user='user103', stock='RELIANCE' - payload: upper=+7.80%, lower=-4.55%
+2026-11-30T17:14:20.701+05:30 DEBUG [http-nio-8081-exec-6] c.p.a.service.AlertThresholdServiceImpl  [5ddff635-3da8-4ce9-8c5b-e7a7e2d5f79e|user103] : Executing updateThreshold: userId='user103', stock='RELIANCE'
+2026-11-30T17:14:20.706+05:30 DEBUG [http-nio-8081-exec-6] org.hibernate.SQL                        [5ddff635-3da8-4ce9-8c5b-e7a7e2d5f79e|user103] : 
+    select
+        at1_0.id,
+        at1_0.created_at,
+        at1_0.lower_threshold_percent,
+        at1_0.stock_symbol,
+        at1_0.updated_at,
+        at1_0.upper_threshold_percent,
+        at1_0.user_id 
+    from
+        alert_thresholds at1_0 
+    where
+        at1_0.user_id=? 
+        and at1_0.stock_symbol=?
+2026-11-30T17:14:20.709+05:30 INFO  [http-nio-8081-exec-6] AUDIT_LOGGER                             [5ddff635-3da8-4ce9-8c5b-e7a7e2d5f79e|user103] : ACTION=UPDATE_THRESHOLD | STATUS=SUCCESS | userId='user103' | stock='RELIANCE' | oldUpper=+5.00% | oldLower=-3.00% | newUpper=+7.80% | newLower=-4.55% | thresholdId=3
+2026-11-30T17:14:20.743+05:30 DEBUG [http-nio-8081-exec-6] org.hibernate.SQL                        [5ddff635-3da8-4ce9-8c5b-e7a7e2d5f79e|user103] : 
+    update
+        alert_thresholds 
+    set
+        lower_threshold_percent=?,
+        stock_symbol=?,
+        updated_at=?,
+        upper_threshold_percent=?,
+        user_id=? 
+    where
+        id=?
+2026-11-30T17:14:20.755+05:30 INFO  [http-nio-8081-exec-6] c.p.a.c.AlertThresholdController         [5ddff635-3da8-4ce9-8c5b-e7a7e2d5f79e|user103] : Completed REST PUT [/api/v1/alerts/thresholds/users/user103/stocks/RELIANCE] with status=200 OK in 54ms
+2026-11-30T17:14:27.800+05:30 INFO  [http-nio-8081-exec-2] c.p.a.c.AlertThresholdController         [4ea8ff73-e462-4683-b8f1-031ffe7acab9|user103] : Incoming REST DELETE [/api/v1/alerts/thresholds/users/user103/stocks/RELIANCE] for user='user103', stock='RELIANCE'
+2026-11-30T17:14:27.804+05:30 DEBUG [http-nio-8081-exec-2] c.p.a.service.AlertThresholdServiceImpl  [4ea8ff73-e462-4683-b8f1-031ffe7acab9|user103] : Executing deleteThreshold: userId='user103', stock='RELIANCE'
+2026-11-30T17:14:27.809+05:30 DEBUG [http-nio-8081-exec-2] org.hibernate.SQL                        [4ea8ff73-e462-4683-b8f1-031ffe7acab9|user103] : 
+    select
+        at1_0.id,
+        at1_0.created_at,
+        at1_0.lower_threshold_percent,
+        at1_0.stock_symbol,
+        at1_0.updated_at,
+        at1_0.upper_threshold_percent,
+        at1_0.user_id 
+    from
+        alert_thresholds at1_0 
+    where
+        at1_0.user_id=? 
+        and at1_0.stock_symbol=?
+2026-11-30T17:14:27.823+05:30 INFO  [http-nio-8081-exec-2] AUDIT_LOGGER                             [4ea8ff73-e462-4683-b8f1-031ffe7acab9|user103] : ACTION=DELETE_THRESHOLD | STATUS=SUCCESS | userId='user103' | stock='RELIANCE' | deletedThresholdId=3
+2026-11-30T17:14:27.825+05:30 DEBUG [http-nio-8081-exec-2] org.hibernate.SQL                        [4ea8ff73-e462-4683-b8f1-031ffe7acab9|user103] : 
+    delete 
+    from
+        alert_thresholds 
+    where
+        id=?
+2026-11-30T17:14:27.838+05:30 INFO  [http-nio-8081-exec-2] c.p.a.c.AlertThresholdController         [4ea8ff73-e462-4683-b8f1-031ffe7acab9|user103] : Completed REST DELETE [/api/v1/alerts/thresholds/users/user103/stocks/RELIANCE] with status=204 No Content in 38ms
+2026-11-30T17:14:33.488+05:30 INFO  [http-nio-8081-exec-4] c.p.a.c.AlertThresholdController         [f05644b0-556b-42de-bc22-7ad3e7f2df61|user103] : Incoming REST GET [/api/v1/alerts/thresholds/users/user103] for user='user103'
+2026-11-30T17:14:33.488+05:30 DEBUG [http-nio-8081-exec-4] c.p.a.service.AlertThresholdServiceImpl  [f05644b0-556b-42de-bc22-7ad3e7f2df61|user103] : Executing getThresholdsByUser: userId='user103'
+2026-11-30T17:14:33.488+05:30 DEBUG [http-nio-8081-exec-4] org.hibernate.SQL                        [f05644b0-556b-42de-bc22-7ad3e7f2df61|user103] : 
+    select
+        at1_0.id,
+        at1_0.created_at,
+        at1_0.lower_threshold_percent,
+        at1_0.stock_symbol,
+        at1_0.updated_at,
+        at1_0.upper_threshold_percent,
+        at1_0.user_id 
+    from
+        alert_thresholds at1_0 
+    where
+        at1_0.user_id=?
+2026-11-30T17:14:33.496+05:30 DEBUG [http-nio-8081-exec-4] c.p.a.service.AlertThresholdServiceImpl  [f05644b0-556b-42de-bc22-7ad3e7f2df61|user103] : Found 0 threshold records for userId='user103'
+2026-11-30T17:14:33.496+05:30 INFO  [http-nio-8081-exec-4] c.p.a.c.AlertThresholdController         [f05644b0-556b-42de-bc22-7ad3e7f2df61|user103] : Completed REST GET [/api/v1/alerts/thresholds/users/user103] with status=200 OK, count=0 in 8ms
