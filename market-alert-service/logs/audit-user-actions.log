@@ -1,0 +1,12 @@
+2026-11-30T12:55:05.306+05:30 [AUDIT] [SYSTEM|ANONYMOUS] ACTION=UPDATE_THRESHOLD | STATUS=SUCCESS | userId='user123' | stock='RELIANCE' | oldUpper=+5.00% | oldLower=-3.00% | newUpper=+7.50% | newLower=-4.00% | thresholdId=1
+2026-11-30T12:55:05.351+05:30 [AUDIT] [SYSTEM|ANONYMOUS] ACTION=CREATE_THRESHOLD | STATUS=SUCCESS | userId='user123' | stock='RELIANCE' | upper=+5.00% | lower=-3.00% | thresholdId=1
+2026-11-30T12:55:05.382+05:30 [AUDIT] [SYSTEM|ANONYMOUS] ACTION=DELETE_THRESHOLD | STATUS=SUCCESS | userId='user123' | stock='RELIANCE' | deletedThresholdId=1
+2026-11-30T15:52:47.153+05:30 [AUDIT] [d99743f2-a7c0-4805-94b0-f30188a0b556|user102] ACTION=CREATE_THRESHOLD | STATUS=SUCCESS | userId='user102' | stock='RELIANCE' | upper=+5.00% | lower=-3.00% | thresholdId=2
+2026-11-30T15:53:04.881+05:30 [AUDIT] [6919d26a-1c5f-4455-80e2-d39c4355463e|user101] ACTION=UPDATE_THRESHOLD | STATUS=SUCCESS | userId='user101' | stock='RELIANCE' | oldUpper=+5.00% | oldLower=-3.00% | newUpper=+7.50% | newLower=-4.55% | thresholdId=1
+2026-11-30T15:53:13.503+05:30 [AUDIT] [2a9acb92-08a9-4918-bb8a-b308da38b8b6|user101] ACTION=DELETE_THRESHOLD | STATUS=SUCCESS | userId='user101' | stock='RELIANCE' | deletedThresholdId=1
+2026-11-30T16:55:43.844+05:30 [AUDIT] [SYSTEM|ANONYMOUS] ACTION=UPDATE_THRESHOLD | STATUS=SUCCESS | userId='user123' | stock='RELIANCE' | oldUpper=+5.00% | oldLower=-3.00% | newUpper=+7.50% | newLower=-4.00% | thresholdId=1
+2026-11-30T16:55:43.876+05:30 [AUDIT] [SYSTEM|ANONYMOUS] ACTION=CREATE_THRESHOLD | STATUS=SUCCESS | userId='user123' | stock='RELIANCE' | upper=+5.00% | lower=-3.00% | thresholdId=1
+2026-11-30T16:55:43.915+05:30 [AUDIT] [SYSTEM|ANONYMOUS] ACTION=DELETE_THRESHOLD | STATUS=SUCCESS | userId='user123' | stock='RELIANCE' | deletedThresholdId=1
+2026-11-30T17:13:56.423+05:30 [AUDIT] [f2b246da-9c91-42fd-860a-6a5836d0cecd|user103] ACTION=CREATE_THRESHOLD | STATUS=SUCCESS | userId='user103' | stock='RELIANCE' | upper=+5.00% | lower=-3.00% | thresholdId=3
+2026-11-30T17:14:20.709+05:30 [AUDIT] [5ddff635-3da8-4ce9-8c5b-e7a7e2d5f79e|user103] ACTION=UPDATE_THRESHOLD | STATUS=SUCCESS | userId='user103' | stock='RELIANCE' | oldUpper=+5.00% | oldLower=-3.00% | newUpper=+7.80% | newLower=-4.55% | thresholdId=3
+2026-11-30T17:14:27.823+05:30 [AUDIT] [4ea8ff73-e462-4683-b8f1-031ffe7acab9|user103] ACTION=DELETE_THRESHOLD | STATUS=SUCCESS | userId='user103' | stock='RELIANCE' | deletedThresholdId=3
