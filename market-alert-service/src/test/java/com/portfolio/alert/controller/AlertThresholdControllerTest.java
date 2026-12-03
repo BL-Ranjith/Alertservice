@@ -1,9 +1,7 @@
 package com.portfolio.alert.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.portfolio.alert.dto.CreateThresholdRequest;
-import com.portfolio.alert.dto.ThresholdResponse;
-import com.portfolio.alert.dto.UpdateThresholdRequest;
+import com.portfolio.alert.dto.*;
 import com.portfolio.alert.exception.DuplicateThresholdException;
 import com.portfolio.alert.exception.GlobalExceptionHandler;
 import com.portfolio.alert.exception.ResourceNotFoundException;
@@ -23,7 +21,6 @@ import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -42,21 +39,26 @@ class AlertThresholdControllerTest {
     private AlertThresholdService thresholdService;
 
     @Test
-    @DisplayName("REST POST: /api/v1/alerts/thresholds - 201 Created on valid input")
+    @DisplayName("REST POST: /api/v1/alerts/thresholds - 201 Created with upperAlertEnabled=true and lowerAlertEnabled=false")
     void setThreshold_ReturnsCreated() throws Exception {
         CreateThresholdRequest request = new CreateThresholdRequest(
-                "user123",
+                "user123@example.com",
+                10L,
                 "TCS",
-                new BigDecimal("4.50"),
-                new BigDecimal("-2.50")
+                new BigDecimal("10.00"),
+                null
         );
 
         ThresholdResponse response = new ThresholdResponse(
+                "Threshold created successfully for ticker 'TCS' (stockId=10): upper=+10.00% (alert enabled), lower=0.00% (not set - no alert).",
                 1L,
-                "user123",
+                "user123@example.com",
+                10L,
                 "TCS",
-                new BigDecimal("4.50"),
-                new BigDecimal("-2.50"),
+                new BigDecimal("10.00"),
+                new BigDecimal("0.00"),
+                true,
+                false,
                 LocalDateTime.now(),
                 LocalDateTime.now()
         );
@@ -67,28 +69,70 @@ class AlertThresholdControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.message").value("Threshold created successfully for ticker 'TCS' (stockId=10): upper=+10.00% (alert enabled), lower=0.00% (not set - no alert)."))
                 .andExpect(jsonPath("$.id").value(1))
-                .andExpect(jsonPath("$.userId").value("user123"))
-                .andExpect(jsonPath("$.stockSymbol").value("TCS"))
-                .andExpect(jsonPath("$.upperThresholdPercent").value(4.50))
-                .andExpect(jsonPath("$.lowerThresholdPercent").value(-2.50));
+                .andExpect(jsonPath("$.userId").value("user123@example.com"))
+                .andExpect(jsonPath("$.stockId").value(10))
+                .andExpect(jsonPath("$.tickerSymbol").value("TCS"))
+                .andExpect(jsonPath("$.upperThresholdPercent").value(10.00))
+                .andExpect(jsonPath("$.lowerThresholdPercent").value(0.00))
+                .andExpect(jsonPath("$.upperAlertEnabled").value(true))
+                .andExpect(jsonPath("$.lowerAlertEnabled").value(false));
+    }
+
+    @Test
+    @DisplayName("REST POST: /api/v1/alerts/thresholds - accepts unsigned lower (10) and converts to -10.00")
+    void setThreshold_UnsignedLower_ReturnsCreated() throws Exception {
+        CreateThresholdRequest request = new CreateThresholdRequest(
+                "user123@example.com",
+                10L,
+                "TCS",
+                new BigDecimal("10"),
+                new BigDecimal("10")
+        );
+
+        ThresholdResponse response = new ThresholdResponse(
+                "Threshold created successfully for ticker 'TCS' (stockId=10): upper=+10.00% (alert enabled), lower=-10.00% (alert enabled).",
+                1L,
+                "user123@example.com",
+                10L,
+                "TCS",
+                new BigDecimal("10.00"),
+                new BigDecimal("-10.00"),
+                true,
+                true,
+                LocalDateTime.now(),
+                LocalDateTime.now()
+        );
+
+        when(thresholdService.setThreshold(any(CreateThresholdRequest.class))).thenReturn(response);
+
+        mockMvc.perform(post("/api/v1/alerts/thresholds")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.upperThresholdPercent").value(10.00))
+                .andExpect(jsonPath("$.lowerThresholdPercent").value(-10.00))
+                .andExpect(jsonPath("$.upperAlertEnabled").value(true))
+                .andExpect(jsonPath("$.lowerAlertEnabled").value(true));
     }
 
     @Test
     @DisplayName("REST POST: /api/v1/alerts/thresholds - 400 Bad Request on invalid percentage bounds")
     void setThreshold_InvalidPayload_ReturnsBadRequest() throws Exception {
-        // Invalid: lowerThreshold is positive (+2.50) which violates @DecimalMax("-0.01")
         CreateThresholdRequest request = new CreateThresholdRequest(
-                "user123",
+                "user123@example.com",
+                10L,
                 "TCS",
-                new BigDecimal("4.50"),
-                new BigDecimal("2.50")
+                new BigDecimal("-1.50"),
+                new BigDecimal("150.00")
         );
 
         mockMvc.perform(post("/api/v1/alerts/thresholds")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.validationErrors.upperThresholdPercent").exists())
                 .andExpect(jsonPath("$.validationErrors.lowerThresholdPercent").exists());
     }
 
@@ -96,7 +140,8 @@ class AlertThresholdControllerTest {
     @DisplayName("REST POST: /api/v1/alerts/thresholds - 409 Conflict on duplicate threshold")
     void setThreshold_Duplicate_ReturnsConflict() throws Exception {
         CreateThresholdRequest request = new CreateThresholdRequest(
-                "user123",
+                "user123@example.com",
+                10L,
                 "TCS",
                 new BigDecimal("4.50"),
                 new BigDecimal("-2.50")
@@ -113,66 +158,115 @@ class AlertThresholdControllerTest {
     }
 
     @Test
-    @DisplayName("REST PUT: /api/v1/alerts/thresholds/users/{userId}/stocks/{stockSymbol} - 200 OK")
+    @DisplayName("REST PUT: /api/v1/alerts/thresholds/users/{userId}/stocks/{stockId} - 200 OK with message")
     void updateThreshold_ReturnsOk() throws Exception {
         UpdateThresholdRequest request = new UpdateThresholdRequest(
-                new BigDecimal("6.00"),
-                new BigDecimal("-3.50")
+                new BigDecimal("15.00"),
+                null
         );
 
         ThresholdResponse response = new ThresholdResponse(
+                "Threshold updated successfully for ticker 'TCS' (stockId=10): upper=+15.00% (alert enabled), lower=-10.00% (alert enabled).",
                 1L,
-                "user123",
+                "user123@example.com",
+                10L,
                 "TCS",
-                new BigDecimal("6.00"),
-                new BigDecimal("-3.50"),
+                new BigDecimal("15.00"),
+                new BigDecimal("-10.00"),
+                true,
+                true,
                 LocalDateTime.now(),
                 LocalDateTime.now()
         );
 
-        when(thresholdService.updateThreshold(eq("user123"), eq("TCS"), any(UpdateThresholdRequest.class)))
+        when(thresholdService.updateThreshold(eq("user123@example.com"), eq(10L), any(UpdateThresholdRequest.class)))
                 .thenReturn(response);
 
-        mockMvc.perform(put("/api/v1/alerts/thresholds/users/user123/stocks/TCS")
+        mockMvc.perform(put("/api/v1/alerts/thresholds/users/user123@example.com/stocks/10")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.upperThresholdPercent").value(6.00))
-                .andExpect(jsonPath("$.lowerThresholdPercent").value(-3.50));
+                .andExpect(jsonPath("$.message").value("Threshold updated successfully for ticker 'TCS' (stockId=10): upper=+15.00% (alert enabled), lower=-10.00% (alert enabled)."))
+                .andExpect(jsonPath("$.upperThresholdPercent").value(15.00))
+                .andExpect(jsonPath("$.lowerThresholdPercent").value(-10.00))
+                .andExpect(jsonPath("$.upperAlertEnabled").value(true))
+                .andExpect(jsonPath("$.lowerAlertEnabled").value(true));
     }
 
     @Test
-    @DisplayName("REST GET: /api/v1/alerts/thresholds/users/{userId} - 200 OK")
+    @DisplayName("REST GET: /api/v1/alerts/thresholds/users/{userId} - 200 OK with UserThresholdsResponse")
     void getThresholdsByUser_ReturnsOk() throws Exception {
+        ThresholdResponse item = new ThresholdResponse(
+                "Threshold retrieved successfully.",
+                1L, "user123@example.com", 20L, "INFY",
+                new BigDecimal("5.00"), new BigDecimal("-3.00"),
+                true, true,
+                LocalDateTime.now(), LocalDateTime.now()
+        );
+        UserThresholdsResponse response = new UserThresholdsResponse(
+                "Retrieved 1 threshold(s) for user 'user123@example.com'.",
+                "user123@example.com",
+                1,
+                List.of(item)
+        );
+
+        when(thresholdService.getThresholdsByUser("user123@example.com")).thenReturn(response);
+
+        mockMvc.perform(get("/api/v1/alerts/thresholds/users/user123@example.com"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("Retrieved 1 threshold(s) for user 'user123@example.com'."))
+                .andExpect(jsonPath("$.count").value(1))
+                .andExpect(jsonPath("$.thresholds[0].stockId").value(20))
+                .andExpect(jsonPath("$.thresholds[0].tickerSymbol").value("INFY"))
+                .andExpect(jsonPath("$.thresholds[0].upperAlertEnabled").value(true))
+                .andExpect(jsonPath("$.thresholds[0].lowerAlertEnabled").value(true));
+    }
+
+    @Test
+    @DisplayName("REST GET: /api/v1/alerts/thresholds/users/{userId}/stocks/{stockId} - 200 OK")
+    void getThresholdByUserAndStock_ReturnsOk() throws Exception {
         ThresholdResponse response = new ThresholdResponse(
-                1L, "user123", "INFY", new BigDecimal("5.00"), new BigDecimal("-3.00"),
+                "Threshold retrieved successfully for ticker 'INFY' (stockId=20): upper=+5.00% (alert enabled), lower=0.00% (not set - no alert).",
+                1L, "user123@example.com", 20L, "INFY",
+                new BigDecimal("5.00"), new BigDecimal("0.00"),
+                true, false,
                 LocalDateTime.now(), LocalDateTime.now()
         );
 
-        when(thresholdService.getThresholdsByUser("user123")).thenReturn(List.of(response));
+        when(thresholdService.getThresholdByUserAndStock("user123@example.com", 20L)).thenReturn(response);
 
-        mockMvc.perform(get("/api/v1/alerts/thresholds/users/user123"))
+        mockMvc.perform(get("/api/v1/alerts/thresholds/users/user123@example.com/stocks/20"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].stockSymbol").value("INFY"));
+                .andExpect(jsonPath("$.message").value("Threshold retrieved successfully for ticker 'INFY' (stockId=20): upper=+5.00% (alert enabled), lower=0.00% (not set - no alert)."))
+                .andExpect(jsonPath("$.stockId").value(20))
+                .andExpect(jsonPath("$.tickerSymbol").value("INFY"))
+                .andExpect(jsonPath("$.upperAlertEnabled").value(true))
+                .andExpect(jsonPath("$.lowerAlertEnabled").value(false));
     }
 
     @Test
-    @DisplayName("REST GET: /api/v1/alerts/thresholds/users/{userId}/stocks/{stockSymbol} - 404 when not found")
+    @DisplayName("REST GET: /api/v1/alerts/thresholds/users/{userId}/stocks/{stockId} - 404 when not found")
     void getThresholdByUserAndStock_NotFound() throws Exception {
-        when(thresholdService.getThresholdByUserAndStock("user123", "WIPRO"))
+        when(thresholdService.getThresholdByUserAndStock("user123@example.com", 99L))
                 .thenThrow(new ResourceNotFoundException("Not found"));
 
-        mockMvc.perform(get("/api/v1/alerts/thresholds/users/user123/stocks/WIPRO"))
+        mockMvc.perform(get("/api/v1/alerts/thresholds/users/user123@example.com/stocks/99"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("Not found"));
     }
 
     @Test
-    @DisplayName("REST DELETE: /api/v1/alerts/thresholds/users/{userId}/stocks/{stockSymbol} - 204 No Content")
-    void deleteThreshold_ReturnsNoContent() throws Exception {
-        doNothing().when(thresholdService).deleteThreshold("user123", "INFY");
+    @DisplayName("REST DELETE: /api/v1/alerts/thresholds/users/{userId}/stocks/{stockId} - 200 OK with message")
+    void deleteThreshold_ReturnsOkWithMessage() throws Exception {
+        DeleteThresholdResponse response = new DeleteThresholdResponse(
+                "Threshold deleted successfully for user 'user123@example.com' and ticker 'INFY' (stockId=20).",
+                1L, "user123@example.com", 20L, "INFY", LocalDateTime.now()
+        );
+        when(thresholdService.deleteThreshold("user123@example.com", 20L)).thenReturn(response);
 
-        mockMvc.perform(delete("/api/v1/alerts/thresholds/users/user123/stocks/INFY"))
-                .andExpect(status().isNoContent());
+        mockMvc.perform(delete("/api/v1/alerts/thresholds/users/user123@example.com/stocks/20"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("Threshold deleted successfully for user 'user123@example.com' and ticker 'INFY' (stockId=20)."))
+                .andExpect(jsonPath("$.deletedThresholdId").value(1));
     }
 }

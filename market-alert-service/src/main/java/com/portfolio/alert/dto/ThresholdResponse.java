@@ -5,26 +5,44 @@ import java.time.LocalDateTime;
 
 public class ThresholdResponse {
 
+    private String message;
     private Long id;
     private String userId;
-    private String stockSymbol;
+    private Long stockId;
+    private String tickerSymbol;
     private BigDecimal upperThresholdPercent;
     private BigDecimal lowerThresholdPercent;
+    private boolean upperAlertEnabled;
+    private boolean lowerAlertEnabled;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
     public ThresholdResponse() {
     }
 
-    public ThresholdResponse(Long id, String userId, String stockSymbol, BigDecimal upperThresholdPercent,
-                             BigDecimal lowerThresholdPercent, LocalDateTime createdAt, LocalDateTime updatedAt) {
+    public ThresholdResponse(String message, Long id, String userId, Long stockId, String tickerSymbol,
+                             BigDecimal upperThresholdPercent, BigDecimal lowerThresholdPercent,
+                             boolean upperAlertEnabled, boolean lowerAlertEnabled,
+                             LocalDateTime createdAt, LocalDateTime updatedAt) {
+        this.message = message;
         this.id = id;
         this.userId = userId;
-        this.stockSymbol = stockSymbol;
+        this.stockId = stockId;
+        this.tickerSymbol = tickerSymbol;
         this.upperThresholdPercent = upperThresholdPercent;
         this.lowerThresholdPercent = lowerThresholdPercent;
+        this.upperAlertEnabled = upperAlertEnabled;
+        this.lowerAlertEnabled = lowerAlertEnabled;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
+    }
+
+    public String getMessage() {
+        return message;
+    }
+
+    public void setMessage(String message) {
+        this.message = message;
     }
 
     public Long getId() {
@@ -43,12 +61,20 @@ public class ThresholdResponse {
         this.userId = userId;
     }
 
-    public String getStockSymbol() {
-        return stockSymbol;
+    public Long getStockId() {
+        return stockId;
     }
 
-    public void setStockSymbol(String stockSymbol) {
-        this.stockSymbol = stockSymbol;
+    public void setStockId(Long stockId) {
+        this.stockId = stockId;
+    }
+
+    public String getTickerSymbol() {
+        return tickerSymbol;
+    }
+
+    public void setTickerSymbol(String tickerSymbol) {
+        this.tickerSymbol = tickerSymbol;
     }
 
     public BigDecimal getUpperThresholdPercent() {
@@ -65,6 +91,22 @@ public class ThresholdResponse {
 
     public void setLowerThresholdPercent(BigDecimal lowerThresholdPercent) {
         this.lowerThresholdPercent = lowerThresholdPercent;
+    }
+
+    public boolean isUpperAlertEnabled() {
+        return upperAlertEnabled;
+    }
+
+    public void setUpperAlertEnabled(boolean upperAlertEnabled) {
+        this.upperAlertEnabled = upperAlertEnabled;
+    }
+
+    public boolean isLowerAlertEnabled() {
+        return lowerAlertEnabled;
+    }
+
+    public void setLowerAlertEnabled(boolean lowerAlertEnabled) {
+        this.lowerAlertEnabled = lowerAlertEnabled;
     }
 
     public LocalDateTime getCreatedAt() {

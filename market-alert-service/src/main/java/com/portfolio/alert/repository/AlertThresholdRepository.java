@@ -12,9 +12,13 @@ public interface AlertThresholdRepository extends JpaRepository<AlertThreshold, 
 
     List<AlertThreshold> findByUserId(String userId);
 
-    Optional<AlertThreshold> findByUserIdAndStockSymbol(String userId, String stockSymbol);
+    Optional<AlertThreshold> findByUserIdAndStockId(String userId, Long stockId);
 
-    boolean existsByUserIdAndStockSymbol(String userId, String stockSymbol);
+    boolean existsByUserIdAndStockId(String userId, Long stockId);
 
-    void deleteByUserIdAndStockSymbol(String userId, String stockSymbol);
+    Optional<AlertThreshold> findByUserIdAndTickerSymbol(String userId, String tickerSymbol);
+
+    boolean existsByUserIdAndTickerSymbol(String userId, String tickerSymbol);
+
+    void deleteByUserIdAndStockId(String userId, Long stockId);
 }

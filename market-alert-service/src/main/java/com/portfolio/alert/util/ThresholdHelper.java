@@ -10,17 +10,17 @@ public final class ThresholdHelper {
     }
 
     /**
-     * Normalizes a stock symbol (trimmed and uppercase).
+     * Normalizes a ticker symbol (trimmed and uppercase, matching stocks.ticker_symbol).
      */
-    public static String normalizeStockSymbol(String stockSymbol) {
-        if (stockSymbol == null) {
+    public static String normalizeTickerSymbol(String tickerSymbol) {
+        if (tickerSymbol == null) {
             return null;
         }
-        return stockSymbol.trim().toUpperCase();
+        return tickerSymbol.trim().toUpperCase();
     }
 
     /**
-     * Normalizes a user identifier (trimmed).
+     * Normalizes a user identifier (trimmed, matching holdings.user_id).
      */
     public static String normalizeUserId(String userId) {
         if (userId == null) {

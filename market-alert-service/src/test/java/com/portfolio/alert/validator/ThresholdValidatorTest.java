@@ -6,44 +6,120 @@ import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 
 class ThresholdValidatorTest {
 
     private final ThresholdValidator validator = new ThresholdValidator();
 
     @Test
-    @DisplayName("Validator: Valid percentages pass without exception")
-    void validatePercentages_Valid() {
-        assertDoesNotThrow(() ->
-                validator.validatePercentages(new BigDecimal("5.00"), new BigDecimal("-3.00")));
+    @DisplayName("Validator CREATE: Unsigned positive lower (e.g. 10) is automatically converted to -10.00")
+    void resolveForCreate_UnsignedLowerAutoConvertedToNegative() {
+        ThresholdValidator.ResolvedPercentages resolved = validator.resolveForCreate(
+                new BigDecimal("10"), new BigDecimal("10"));
+        assertEquals(new BigDecimal("10.00"), resolved.upper());
+        assertEquals(new BigDecimal("-10.00"), resolved.lower());
     }
 
     @Test
-    @DisplayName("Validator: Null parameters throw InvalidThresholdException")
-    void validatePercentages_Null() {
-        assertThrows(InvalidThresholdException.class, () ->
-                validator.validatePercentages(null, new BigDecimal("-3.00")));
-        assertThrows(InvalidThresholdException.class, () ->
-                validator.validatePercentages(new BigDecimal("5.00"), null));
+    @DisplayName("Validator CREATE: Negative lower (-3.00) also normalizes cleanly to -3.00")
+    void resolveForCreate_SignedLowerNormalized() {
+        ThresholdValidator.ResolvedPercentages resolved = validator.resolveForCreate(
+                new BigDecimal("5.00"), new BigDecimal("-3.00"));
+        assertEquals(new BigDecimal("5.00"), resolved.upper());
+        assertEquals(new BigDecimal("-3.00"), resolved.lower());
     }
 
     @Test
-    @DisplayName("Validator: Zero or negative upper threshold throws InvalidThresholdException")
-    void validatePercentages_InvalidUpper() {
-        assertThrows(InvalidThresholdException.class, () ->
-                validator.validatePercentages(BigDecimal.ZERO, new BigDecimal("-3.00")));
-        assertThrows(InvalidThresholdException.class, () ->
-                validator.validatePercentages(new BigDecimal("-1.50"), new BigDecimal("-3.00")));
+    @DisplayName("Validator CREATE: Only upper provided defaults lower to 0.00 (no alert)")
+    void resolveForCreate_OnlyUpperDefaultsLowerToZero() {
+        ThresholdValidator.ResolvedPercentages resolved = validator.resolveForCreate(
+                new BigDecimal("10.00"), null);
+        assertEquals(new BigDecimal("10.00"), resolved.upper());
+        assertEquals(new BigDecimal("0.00"), resolved.lower());
     }
 
     @Test
-    @DisplayName("Validator: Zero or positive lower threshold throws InvalidThresholdException")
-    void validatePercentages_InvalidLower() {
+    @DisplayName("Validator CREATE: Only lower provided (unsigned 8) becomes -8.00 and defaults upper to 0.00")
+    void resolveForCreate_OnlyLowerDefaultsUpperToZero() {
+        ThresholdValidator.ResolvedPercentages resolved = validator.resolveForCreate(
+                null, new BigDecimal("8.00"));
+        assertEquals(new BigDecimal("0.00"), resolved.upper());
+        assertEquals(new BigDecimal("-8.00"), resolved.lower());
+    }
+
+    @Test
+    @DisplayName("Validator CREATE: Neither upper nor lower set (both null or both 0) throws InvalidThresholdException")
+    void resolveForCreate_NeitherSetThrows() {
         assertThrows(InvalidThresholdException.class, () ->
-                validator.validatePercentages(new BigDecimal("5.00"), BigDecimal.ZERO));
+                validator.resolveForCreate(null, null));
         assertThrows(InvalidThresholdException.class, () ->
-                validator.validatePercentages(new BigDecimal("5.00"), new BigDecimal("2.50")));
+                validator.resolveForCreate(BigDecimal.ZERO, BigDecimal.ZERO));
+        assertThrows(InvalidThresholdException.class, () ->
+                validator.resolveForCreate(BigDecimal.ZERO, null));
+        assertThrows(InvalidThresholdException.class, () ->
+                validator.resolveForCreate(null, BigDecimal.ZERO));
+    }
+
+    @Test
+    @DisplayName("Validator UPDATE: Only one side provided keeps existing other side and auto-signs lower")
+    void resolveForUpdate_PartialUpdateKeepsExisting() {
+        ThresholdValidator.ResolvedPercentages upperUpdated = validator.resolveForUpdate(
+                new BigDecimal("15.00"), null, new BigDecimal("10.00"), new BigDecimal("-5.00"));
+        assertEquals(new BigDecimal("15.00"), upperUpdated.upper());
+        assertEquals(new BigDecimal("-5.00"), upperUpdated.lower());
+
+        ThresholdValidator.ResolvedPercentages lowerUpdated = validator.resolveForUpdate(
+                null, new BigDecimal("4.00"), new BigDecimal("15.00"), new BigDecimal("-5.00"));
+        assertEquals(new BigDecimal("15.00"), lowerUpdated.upper());
+        assertEquals(new BigDecimal("-4.00"), lowerUpdated.lower());
+    }
+
+    @Test
+    @DisplayName("Validator UPDATE: Setting threshold to 0.00 disables alert on that side")
+    void resolveForUpdate_ZeroDisablesAlert() {
+        ThresholdValidator.ResolvedPercentages disabledUpper = validator.resolveForUpdate(
+                BigDecimal.ZERO, null, new BigDecimal("10.00"), new BigDecimal("-5.00"));
+        assertEquals(new BigDecimal("0.00"), disabledUpper.upper());
+        assertEquals(new BigDecimal("-5.00"), disabledUpper.lower());
+
+        ThresholdValidator.ResolvedPercentages disabledLower = validator.resolveForUpdate(
+                null, BigDecimal.ZERO, new BigDecimal("10.00"), new BigDecimal("-5.00"));
+        assertEquals(new BigDecimal("10.00"), disabledLower.upper());
+        assertEquals(new BigDecimal("0.00"), disabledLower.lower());
+    }
+
+    @Test
+    @DisplayName("Validator UPDATE: Null existing fallback to 0.00 when omitted on update")
+    void resolveForUpdate_NullExistingFallbacksToZero() {
+        ThresholdValidator.ResolvedPercentages upperOnly = validator.resolveForUpdate(
+                new BigDecimal("12.00"), null, null, null);
+        assertEquals(new BigDecimal("12.00"), upperOnly.upper());
+        assertEquals(new BigDecimal("0.00"), upperOnly.lower());
+
+        ThresholdValidator.ResolvedPercentages lowerOnly = validator.resolveForUpdate(
+                null, new BigDecimal("6.00"), null, null);
+        assertEquals(new BigDecimal("0.00"), lowerOnly.upper());
+        assertEquals(new BigDecimal("-6.00"), lowerOnly.lower());
+    }
+
+    @Test
+    @DisplayName("Validator UPDATE: Both null throws InvalidThresholdException")
+    void resolveForUpdate_BothNullThrows() {
+        assertThrows(InvalidThresholdException.class, () ->
+                validator.resolveForUpdate(null, null, new BigDecimal("10.00"), new BigDecimal("-5.00")));
+    }
+
+    @Test
+    @DisplayName("Validator: Out of range or negative upper throws InvalidThresholdException")
+    void resolve_InvalidBoundsThrows() {
+        assertThrows(InvalidThresholdException.class, () ->
+                validator.resolveForCreate(new BigDecimal("-1.50"), null));
+        assertThrows(InvalidThresholdException.class, () ->
+                validator.resolveForCreate(new BigDecimal("500.01"), null));
+        assertThrows(InvalidThresholdException.class, () ->
+                validator.resolveForCreate(null, new BigDecimal("100.01")));
+        assertThrows(InvalidThresholdException.class, () ->
+                validator.resolveForUpdate(new BigDecimal("-1.50"), null, BigDecimal.ZERO, BigDecimal.ZERO));
     }
 }

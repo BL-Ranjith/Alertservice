@@ -2,40 +2,51 @@
 
 import com.portfolio.alert.dto.CreateThresholdRequest;
 import com.portfolio.alert.dto.ThresholdResponse;
-import com.portfolio.alert.dto.UpdateThresholdRequest;
 import com.portfolio.alert.entity.AlertThreshold;
 import com.portfolio.alert.util.ThresholdHelper;
 import org.springframework.stereotype.Component;
+
+import java.math.BigDecimal;
 
 /**
  * Dedicated mapper component for converting between Entities and DTOs.
  */
 @Component
-<span class="fc" id="L14">public class ThresholdMapper {</span>
+<span class="fc" id="L15">public class ThresholdMapper {</span>
 
-    public AlertThreshold toEntity(CreateThresholdRequest request) {
-<span class="fc" id="L17">        AlertThreshold entity = new AlertThreshold();</span>
-<span class="fc" id="L18">        entity.setUserId(ThresholdHelper.normalizeUserId(request.getUserId()));</span>
-<span class="fc" id="L19">        entity.setStockSymbol(ThresholdHelper.normalizeStockSymbol(request.getStockSymbol()));</span>
-<span class="fc" id="L20">        entity.setUpperThresholdPercent(request.getUpperThresholdPercent());</span>
-<span class="fc" id="L21">        entity.setLowerThresholdPercent(request.getLowerThresholdPercent());</span>
-<span class="fc" id="L22">        return entity;</span>
+    public AlertThreshold toEntity(CreateThresholdRequest request, BigDecimal upper, BigDecimal lower) {
+<span class="fc" id="L18">        AlertThreshold entity = new AlertThreshold();</span>
+<span class="fc" id="L19">        entity.setUserId(ThresholdHelper.normalizeUserId(request.getUserId()));</span>
+<span class="fc" id="L20">        entity.setStockId(request.getStockId());</span>
+<span class="fc" id="L21">        entity.setTickerSymbol(ThresholdHelper.normalizeTickerSymbol(request.getTickerSymbol()));</span>
+<span class="fc" id="L22">        entity.setUpperThresholdPercent(upper);</span>
+<span class="fc" id="L23">        entity.setLowerThresholdPercent(lower);</span>
+<span class="fc" id="L24">        return entity;</span>
     }
 
-    public void updateEntity(AlertThreshold entity, UpdateThresholdRequest request) {
-<span class="fc" id="L26">        entity.setUpperThresholdPercent(request.getUpperThresholdPercent());</span>
-<span class="fc" id="L27">        entity.setLowerThresholdPercent(request.getLowerThresholdPercent());</span>
-<span class="fc" id="L28">    }</span>
+    public void updateEntity(AlertThreshold entity, BigDecimal upper, BigDecimal lower) {
+<span class="fc" id="L28">        entity.setUpperThresholdPercent(upper);</span>
+<span class="fc" id="L29">        entity.setLowerThresholdPercent(lower);</span>
+<span class="fc" id="L30">    }</span>
 
-    public ThresholdResponse toResponse(AlertThreshold entity) {
-<span class="fc" id="L31">        return new ThresholdResponse(</span>
-<span class="fc" id="L32">                entity.getId(),</span>
-<span class="fc" id="L33">                entity.getUserId(),</span>
-<span class="fc" id="L34">                entity.getStockSymbol(),</span>
-<span class="fc" id="L35">                entity.getUpperThresholdPercent(),</span>
-<span class="fc" id="L36">                entity.getLowerThresholdPercent(),</span>
-<span class="fc" id="L37">                entity.getCreatedAt(),</span>
-<span class="fc" id="L38">                entity.getUpdatedAt()</span>
+    public ThresholdResponse toResponse(AlertThreshold entity, String message) {
+<span class="pc bpc" id="L33" title="1 of 2 branches missed.">        boolean upperEnabled = entity.getUpperThresholdPercent() != null</span>
+<span class="fc bfc" id="L34" title="All 2 branches covered.">                &amp;&amp; entity.getUpperThresholdPercent().compareTo(BigDecimal.ZERO) &gt; 0;</span>
+<span class="pc bpc" id="L35" title="1 of 2 branches missed.">        boolean lowerEnabled = entity.getLowerThresholdPercent() != null</span>
+<span class="fc bfc" id="L36" title="All 2 branches covered.">                &amp;&amp; entity.getLowerThresholdPercent().compareTo(BigDecimal.ZERO) &lt; 0;</span>
+
+<span class="fc" id="L38">        return new ThresholdResponse(</span>
+                message,
+<span class="fc" id="L40">                entity.getId(),</span>
+<span class="fc" id="L41">                entity.getUserId(),</span>
+<span class="fc" id="L42">                entity.getStockId(),</span>
+<span class="fc" id="L43">                entity.getTickerSymbol(),</span>
+<span class="fc" id="L44">                entity.getUpperThresholdPercent(),</span>
+<span class="fc" id="L45">                entity.getLowerThresholdPercent(),</span>
+                upperEnabled,
+                lowerEnabled,
+<span class="fc" id="L48">                entity.getCreatedAt(),</span>
+<span class="fc" id="L49">                entity.getUpdatedAt()</span>
         );
     }
 }

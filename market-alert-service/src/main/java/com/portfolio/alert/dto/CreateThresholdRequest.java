@@ -1,35 +1,38 @@
 package com.portfolio.alert.dto;
 
-import jakarta.validation.constraints.DecimalMax;
-import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 
 public class CreateThresholdRequest {
 
     @NotBlank(message = "User ID must not be blank")
+    @Size(max = 150, message = "User ID cannot exceed 150 characters")
     private String userId;
 
-    @NotBlank(message = "Stock symbol must not be blank")
-    private String stockSymbol;
+    @NotNull(message = "Stock ID is required")
+    @Positive(message = "Stock ID must be a positive number")
+    private Long stockId;
 
-    @NotNull(message = "Upper threshold percentage is required")
-    @DecimalMin(value = "0.01", message = "Upper threshold must be greater than 0% (positive movement)")
+    @NotBlank(message = "Ticker symbol must not be blank")
+    @Size(max = 30, message = "Ticker symbol cannot exceed 30 characters")
+    private String tickerSymbol;
+
+    @DecimalMin(value = "0.00", message = "Upper threshold must be >= 0% (0 means disabled)")
     @DecimalMax(value = "500.00", message = "Upper threshold cannot exceed 500%")
     private BigDecimal upperThresholdPercent;
 
-    @NotNull(message = "Lower threshold percentage is required")
-    @DecimalMin(value = "-100.00", message = "Lower threshold cannot drop below -100%")
-    @DecimalMax(value = "-0.01", message = "Lower threshold must be less than 0% (negative movement)")
+    @DecimalMin(value = "-100.00", message = "Lower threshold cannot exceed 100%")
+    @DecimalMax(value = "100.00", message = "Lower threshold cannot exceed 100%")
     private BigDecimal lowerThresholdPercent;
 
     public CreateThresholdRequest() {
     }
 
-    public CreateThresholdRequest(String userId, String stockSymbol, BigDecimal upperThresholdPercent, BigDecimal lowerThresholdPercent) {
+    public CreateThresholdRequest(String userId, Long stockId, String tickerSymbol,
+                                  BigDecimal upperThresholdPercent, BigDecimal lowerThresholdPercent) {
         this.userId = userId;
-        this.stockSymbol = stockSymbol;
+        this.stockId = stockId;
+        this.tickerSymbol = tickerSymbol;
         this.upperThresholdPercent = upperThresholdPercent;
         this.lowerThresholdPercent = lowerThresholdPercent;
     }
@@ -42,12 +45,20 @@ public class CreateThresholdRequest {
         this.userId = userId;
     }
 
-    public String getStockSymbol() {
-        return stockSymbol;
+    public Long getStockId() {
+        return stockId;
     }
 
-    public void setStockSymbol(String stockSymbol) {
-        this.stockSymbol = stockSymbol;
+    public void setStockId(Long stockId) {
+        this.stockId = stockId;
+    }
+
+    public String getTickerSymbol() {
+        return tickerSymbol;
+    }
+
+    public void setTickerSymbol(String tickerSymbol) {
+        this.tickerSymbol = tickerSymbol;
     }
 
     public BigDecimal getUpperThresholdPercent() {

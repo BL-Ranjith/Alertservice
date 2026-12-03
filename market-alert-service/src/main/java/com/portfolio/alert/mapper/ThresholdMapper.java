@@ -2,10 +2,11 @@ package com.portfolio.alert.mapper;
 
 import com.portfolio.alert.dto.CreateThresholdRequest;
 import com.portfolio.alert.dto.ThresholdResponse;
-import com.portfolio.alert.dto.UpdateThresholdRequest;
 import com.portfolio.alert.entity.AlertThreshold;
 import com.portfolio.alert.util.ThresholdHelper;
 import org.springframework.stereotype.Component;
+
+import java.math.BigDecimal;
 
 /**
  * Dedicated mapper component for converting between Entities and DTOs.
@@ -13,27 +14,37 @@ import org.springframework.stereotype.Component;
 @Component
 public class ThresholdMapper {
 
-    public AlertThreshold toEntity(CreateThresholdRequest request) {
+    public AlertThreshold toEntity(CreateThresholdRequest request, BigDecimal upper, BigDecimal lower) {
         AlertThreshold entity = new AlertThreshold();
         entity.setUserId(ThresholdHelper.normalizeUserId(request.getUserId()));
-        entity.setStockSymbol(ThresholdHelper.normalizeStockSymbol(request.getStockSymbol()));
-        entity.setUpperThresholdPercent(request.getUpperThresholdPercent());
-        entity.setLowerThresholdPercent(request.getLowerThresholdPercent());
+        entity.setStockId(request.getStockId());
+        entity.setTickerSymbol(ThresholdHelper.normalizeTickerSymbol(request.getTickerSymbol()));
+        entity.setUpperThresholdPercent(upper);
+        entity.setLowerThresholdPercent(lower);
         return entity;
     }
 
-    public void updateEntity(AlertThreshold entity, UpdateThresholdRequest request) {
-        entity.setUpperThresholdPercent(request.getUpperThresholdPercent());
-        entity.setLowerThresholdPercent(request.getLowerThresholdPercent());
+    public void updateEntity(AlertThreshold entity, BigDecimal upper, BigDecimal lower) {
+        entity.setUpperThresholdPercent(upper);
+        entity.setLowerThresholdPercent(lower);
     }
 
-    public ThresholdResponse toResponse(AlertThreshold entity) {
+    public ThresholdResponse toResponse(AlertThreshold entity, String message) {
+        boolean upperEnabled = entity.getUpperThresholdPercent() != null
+                && entity.getUpperThresholdPercent().compareTo(BigDecimal.ZERO) > 0;
+        boolean lowerEnabled = entity.getLowerThresholdPercent() != null
+                && entity.getLowerThresholdPercent().compareTo(BigDecimal.ZERO) < 0;
+
         return new ThresholdResponse(
+                message,
                 entity.getId(),
                 entity.getUserId(),
-                entity.getStockSymbol(),
+                entity.getStockId(),
+                entity.getTickerSymbol(),
                 entity.getUpperThresholdPercent(),
                 entity.getLowerThresholdPercent(),
+                upperEnabled,
+                lowerEnabled,
                 entity.getCreatedAt(),
                 entity.getUpdatedAt()
         );

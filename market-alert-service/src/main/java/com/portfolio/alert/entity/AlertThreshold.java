@@ -4,11 +4,21 @@ import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+/**
+ * JPA Entity for US8 alert thresholds.
+ * Aligned with existing schemas:
+ * - users / holdings: user_id VARCHAR(150)
+ * - stocks / holdings: stock_id BIGINT, ticker_symbol VARCHAR(30)
+ */
 @Entity
 @Table(
     name = "alert_thresholds",
     uniqueConstraints = {
-        @UniqueConstraint(name = "uk_user_stock_threshold", columnNames = {"user_id", "stock_symbol"})
+        @UniqueConstraint(name = "uk_user_stock_threshold", columnNames = {"user_id", "stock_id"})
+    },
+    indexes = {
+        @Index(name = "idx_threshold_stock_id", columnList = "stock_id"),
+        @Index(name = "idx_threshold_ticker", columnList = "ticker_symbol")
     }
 )
 public class AlertThreshold {
@@ -17,23 +27,35 @@ public class AlertThreshold {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "user_id", nullable = false)
+    /**
+     * Matches holdings.user_id (VARCHAR(150)) / users.email (VARCHAR(150)).
+     */
+    @Column(name = "user_id", nullable = false, length = 150)
     private String userId;
 
-    @Column(name = "stock_symbol", nullable = false, length = 20)
-    private String stockSymbol;
+    /**
+     * Matches holdings.stock_id (BIGINT) / stocks.id (BIGINT).
+     */
+    @Column(name = "stock_id", nullable = false)
+    private Long stockId;
 
     /**
-     * Upper threshold percentage relative to stock price (e.g. +5.00 for +5%).
+     * Matches stocks.ticker_symbol (VARCHAR(30)).
+     */
+    @Column(name = "ticker_symbol", nullable = false, length = 30)
+    private String tickerSymbol;
+
+    /**
+     * Upper threshold percentage relative to stock price (0.00 = not set / disabled).
      */
     @Column(name = "upper_threshold_percent", nullable = false, precision = 6, scale = 2)
-    private BigDecimal upperThresholdPercent;
+    private BigDecimal upperThresholdPercent = new BigDecimal("0.00");
 
     /**
-     * Lower threshold percentage relative to stock price (e.g. -3.00 for -3%).
+     * Lower threshold percentage relative to stock price (0.00 = not set / disabled).
      */
     @Column(name = "lower_threshold_percent", nullable = false, precision = 6, scale = 2)
-    private BigDecimal lowerThresholdPercent;
+    private BigDecimal lowerThresholdPercent = new BigDecimal("0.00");
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -44,11 +66,13 @@ public class AlertThreshold {
     public AlertThreshold() {
     }
 
-    public AlertThreshold(Long id, String userId, String stockSymbol, BigDecimal upperThresholdPercent,
-                          BigDecimal lowerThresholdPercent, LocalDateTime createdAt, LocalDateTime updatedAt) {
+    public AlertThreshold(Long id, String userId, Long stockId, String tickerSymbol,
+                          BigDecimal upperThresholdPercent, BigDecimal lowerThresholdPercent,
+                          LocalDateTime createdAt, LocalDateTime updatedAt) {
         this.id = id;
         this.userId = userId;
-        this.stockSymbol = stockSymbol;
+        this.stockId = stockId;
+        this.tickerSymbol = tickerSymbol;
         this.upperThresholdPercent = upperThresholdPercent;
         this.lowerThresholdPercent = lowerThresholdPercent;
         this.createdAt = createdAt;
@@ -83,12 +107,20 @@ public class AlertThreshold {
         this.userId = userId;
     }
 
-    public String getStockSymbol() {
-        return stockSymbol;
+    public Long getStockId() {
+        return stockId;
     }
 
-    public void setStockSymbol(String stockSymbol) {
-        this.stockSymbol = stockSymbol;
+    public void setStockId(Long stockId) {
+        this.stockId = stockId;
+    }
+
+    public String getTickerSymbol() {
+        return tickerSymbol;
+    }
+
+    public void setTickerSymbol(String tickerSymbol) {
+        this.tickerSymbol = tickerSymbol;
     }
 
     public BigDecimal getUpperThresholdPercent() {
@@ -128,7 +160,8 @@ public class AlertThreshold {
         return "AlertThreshold{" +
                 "id=" + id +
                 ", userId='" + userId + '\'' +
-                ", stockSymbol='" + stockSymbol + '\'' +
+                ", stockId=" + stockId +
+                ", tickerSymbol='" + tickerSymbol + '\'' +
                 ", upperThresholdPercent=" + upperThresholdPercent +
                 ", lowerThresholdPercent=" + lowerThresholdPercent +
                 ", createdAt=" + createdAt +

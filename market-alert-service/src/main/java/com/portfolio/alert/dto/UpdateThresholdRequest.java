@@ -2,19 +2,16 @@ package com.portfolio.alert.dto;
 
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 
 public class UpdateThresholdRequest {
 
-    @NotNull(message = "Upper threshold percentage is required")
-    @DecimalMin(value = "0.01", message = "Upper threshold must be greater than 0% (positive movement)")
+    @DecimalMin(value = "0.00", message = "Upper threshold must be >= 0% (0 means disabled)")
     @DecimalMax(value = "500.00", message = "Upper threshold cannot exceed 500%")
     private BigDecimal upperThresholdPercent;
 
-    @NotNull(message = "Lower threshold percentage is required")
-    @DecimalMin(value = "-100.00", message = "Lower threshold cannot drop below -100%")
-    @DecimalMax(value = "-0.01", message = "Lower threshold must be less than 0% (negative movement)")
+    @DecimalMin(value = "-100.00", message = "Lower threshold cannot exceed 100%")
+    @DecimalMax(value = "100.00", message = "Lower threshold cannot exceed 100%")
     private BigDecimal lowerThresholdPercent;
 
     public UpdateThresholdRequest() {

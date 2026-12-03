@@ -9,13 +9,13 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 class ThresholdHelperTest {
 
     @Test
-    @DisplayName("Helper: Normalize stock symbol and user ID")
+    @DisplayName("Helper: Normalize ticker symbol and user ID")
     void testNormalization() {
-        assertEquals("RELIANCE", ThresholdHelper.normalizeStockSymbol("  reliance  "));
-        assertEquals("TCS", ThresholdHelper.normalizeStockSymbol("tcs"));
-        assertNull(ThresholdHelper.normalizeStockSymbol(null));
+        assertEquals("RELIANCE", ThresholdHelper.normalizeTickerSymbol("  reliance  "));
+        assertEquals("TCS", ThresholdHelper.normalizeTickerSymbol("tcs"));
+        assertNull(ThresholdHelper.normalizeTickerSymbol(null));
 
-        assertEquals("user101", ThresholdHelper.normalizeUserId("  user101  "));
+        assertEquals("user101@example.com", ThresholdHelper.normalizeUserId("  user101@example.com  "));
         assertNull(ThresholdHelper.normalizeUserId(null));
     }
 }

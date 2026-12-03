@@ -1,0 +1,159 @@
+{
+  "info": {
+    "name": "US8 - Setting Threshold for Alerts API",
+    "description": "Postman collection for US8 (Alert Thresholds). Pass unsigned percentages (e.g., 10): upper is saved as +10.00% and lower is automatically converted to -10.00%. Unset side defaults to 0.00 (no alert sent). At least one threshold (upper or lower) must be set on POST.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1a. Set Threshold - Both Upper & Lower (No Sign Needed) (POST)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"userId\": \"user101@example.com\",\n  \"stockId\": 1,\n  \"tickerSymbol\": \"RELIANCE\",\n  \"upperThresholdPercent\": 10.00,\n  \"lowerThresholdPercent\": 10.00\n}"
+        },
+        "url": {
+          "raw": "http://localhost:8081/api/v1/alerts/thresholds",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8081",
+          "path": ["api", "v1", "alerts", "thresholds"]
+        }
+      }
+    },
+    {
+      "name": "1b. Set Threshold - Only Upper (Lower Defaults to 0.00 / No Alert) (POST)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"userId\": \"user101@example.com\",\n  \"stockId\": 2,\n  \"tickerSymbol\": \"TCS\",\n  \"upperThresholdPercent\": 12.00\n}"
+        },
+        "url": {
+          "raw": "http://localhost:8081/api/v1/alerts/thresholds",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8081",
+          "path": ["api", "v1", "alerts", "thresholds"]
+        }
+      }
+    },
+    {
+      "name": "1c. Set Threshold - Only Lower (10 -> -10.00, Upper Defaults to 0.00) (POST)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"userId\": \"user101@example.com\",\n  \"stockId\": 3,\n  \"tickerSymbol\": \"INFY\",\n  \"lowerThresholdPercent\": 10.00\n}"
+        },
+        "url": {
+          "raw": "http://localhost:8081/api/v1/alerts/thresholds",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8081",
+          "path": ["api", "v1", "alerts", "thresholds"]
+        }
+      }
+    },
+    {
+      "name": "2a. Update Only Upper Threshold (PUT)",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"upperThresholdPercent\": 15.00\n}"
+        },
+        "url": {
+          "raw": "http://localhost:8081/api/v1/alerts/thresholds/users/user101@example.com/stocks/1",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8081",
+          "path": ["api", "v1", "alerts", "thresholds", "users", "user101@example.com", "stocks", "1"]
+        }
+      }
+    },
+    {
+      "name": "2b. Update Only Lower Threshold (5 -> -5.00) (PUT)",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"lowerThresholdPercent\": 5.00\n}"
+        },
+        "url": {
+          "raw": "http://localhost:8081/api/v1/alerts/thresholds/users/user101@example.com/stocks/1",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8081",
+          "path": ["api", "v1", "alerts", "thresholds", "users", "user101@example.com", "stocks", "1"]
+        }
+      }
+    },
+    {
+      "name": "2c. Disable Upper Alert via 0.00 (PUT)",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"upperThresholdPercent\": 0.00\n}"
+        },
+        "url": {
+          "raw": "http://localhost:8081/api/v1/alerts/thresholds/users/user101@example.com/stocks/1",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8081",
+          "path": ["api", "v1", "alerts", "thresholds", "users", "user101@example.com", "stocks", "1"]
+        }
+      }
+    },
+    {
+      "name": "3. Get All Thresholds for User (GET)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8081/api/v1/alerts/thresholds/users/user101@example.com",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8081",
+          "path": ["api", "v1", "alerts", "thresholds", "users", "user101@example.com"]
+        }
+      }
+    },
+    {
+      "name": "4. Get Threshold for User & StockId (GET)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8081/api/v1/alerts/thresholds/users/user101@example.com/stocks/1",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8081",
+          "path": ["api", "v1", "alerts", "thresholds", "users", "user101@example.com", "stocks", "1"]
+        }
+      }
+    },
+    {
+      "name": "5. Delete Threshold (DELETE)",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8081/api/v1/alerts/thresholds/users/user101@example.com/stocks/1",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8081",
+          "path": ["api", "v1", "alerts", "thresholds", "users", "user101@example.com", "stocks", "1"]
+        }
+      }
+    }
+  ]
+}

@@ -6,31 +6,120 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 /**
- * Dedicated validator component for alert threshold business rules.
+ * Dedicated validator and resolver component for alert threshold business rules.
+ * - Callers can pass unsigned positive numbers (e.g., 10):
+ *   upper is stored as positive (+10.00) and lower is automatically converted to negative (-10.00).
+ * - Unset single side defaults to 0.00 (no alert sent for that side).
+ * - On create (POST), at least one non-zero threshold (upper or lower) must be set.
  */
 @Component
-<span class="fc" id="L14">public class ThresholdValidator {</span>
+<span class="fc" id="L19">public class ThresholdValidator {</span>
 
-<span class="fc" id="L16">    private static final Logger logger = LoggerFactory.getLogger(ThresholdValidator.class);</span>
+<span class="fc" id="L21">    private static final Logger logger = LoggerFactory.getLogger(ThresholdValidator.class);</span>
+<span class="fc" id="L22">    public static final BigDecimal ZERO_THRESHOLD = new BigDecimal(&quot;0.00&quot;);</span>
+<span class="fc" id="L23">    private static final BigDecimal MAX_UPPER = new BigDecimal(&quot;500.00&quot;);</span>
+<span class="fc" id="L24">    private static final BigDecimal MAX_LOWER_MAGNITUDE = new BigDecimal(&quot;100.00&quot;);</span>
+
+<span class="fc" id="L26">    public record ResolvedPercentages(BigDecimal upper, BigDecimal lower) {}</span>
 
     /**
-     * Validates that upper threshold is positive and lower threshold is negative.
+     * Resolves and validates thresholds for CREATE:
+     * - Rejects when neither upper nor lower is set (both null or both 0.00).
+     * - Omitted single side defaults to 0.00 (disabled / no alert).
+     * - Upper must be &gt;= 0.00 (stored positive); Lower magnitude is converted to negative (&lt;= 0.00).
      */
-    public void validatePercentages(BigDecimal upper, BigDecimal lower) {
-<span class="fc bfc" id="L22" title="All 4 branches covered.">        if (upper == null || lower == null) {</span>
-<span class="fc" id="L23">            logger.warn(&quot;Validation failed: null threshold values provided (upper={}, lower={})&quot;, upper, lower);</span>
-<span class="fc" id="L24">            throw new InvalidThresholdException(&quot;Both upper and lower threshold percentages must be specified.&quot;);</span>
+    public ResolvedPercentages resolveForCreate(BigDecimal requestedUpper, BigDecimal requestedLower) {
+<span class="fc bfc" id="L35" title="All 4 branches covered.">        if (requestedUpper == null &amp;&amp; requestedLower == null) {</span>
+<span class="fc" id="L36">            logger.warn(&quot;Validation failed: neither upper nor lower threshold provided on create&quot;);</span>
+<span class="fc" id="L37">            throw new InvalidThresholdException(</span>
+                    &quot;At least one of upperThresholdPercent or lowerThresholdPercent must be set.&quot;);
         }
-<span class="fc bfc" id="L26" title="All 2 branches covered.">        if (upper.compareTo(BigDecimal.ZERO) &lt;= 0) {</span>
-<span class="fc" id="L27">            logger.warn(&quot;Validation failed: non-positive upper threshold provided ({})&quot;, upper);</span>
-<span class="fc" id="L28">            throw new InvalidThresholdException(&quot;Upper threshold must be positive (&gt; 0%). Provided: &quot; + upper + &quot;%&quot;);</span>
+
+<span class="fc" id="L41">        validateAndCheckBounds(requestedUpper, requestedLower);</span>
+
+<span class="fc" id="L43">        BigDecimal resolvedUpper = resolveUpper(requestedUpper, ZERO_THRESHOLD);</span>
+<span class="fc" id="L44">        BigDecimal resolvedLower = resolveLower(requestedLower, ZERO_THRESHOLD);</span>
+
+<span class="fc bfc" id="L46" title="All 4 branches covered.">        if (resolvedUpper.compareTo(BigDecimal.ZERO) == 0 &amp;&amp; resolvedLower.compareTo(BigDecimal.ZERO) == 0) {</span>
+<span class="fc" id="L47">            logger.warn(&quot;Validation failed: both upper and lower thresholds resolved to 0.00 on create&quot;);</span>
+<span class="fc" id="L48">            throw new InvalidThresholdException(</span>
+                    &quot;At least one non-zero threshold (upper or lower) must be set.&quot;);
         }
-<span class="fc bfc" id="L30" title="All 2 branches covered.">        if (lower.compareTo(BigDecimal.ZERO) &gt;= 0) {</span>
-<span class="fc" id="L31">            logger.warn(&quot;Validation failed: non-negative lower threshold provided ({})&quot;, lower);</span>
-<span class="fc" id="L32">            throw new InvalidThresholdException(&quot;Lower threshold must be negative (&lt; 0%). Provided: &quot; + lower + &quot;%&quot;);</span>
+
+<span class="fc" id="L52">        return new ResolvedPercentages(resolvedUpper, resolvedLower);</span>
+    }
+
+    /**
+     * Resolves and validates thresholds for UPDATE:
+     * - At least one of upper or lower must be provided.
+     * - Upper is stored &gt;= 0.00 (0.00 disables upper alert); Lower is converted to &lt;= 0.00 (0.00 disables lower alert).
+     * - Omitted side preserves existing value from DB.
+     */
+    public ResolvedPercentages resolveForUpdate(
+            BigDecimal requestedUpper,
+            BigDecimal requestedLower,
+            BigDecimal existingUpper,
+            BigDecimal existingLower) {
+
+<span class="fc bfc" id="L67" title="All 4 branches covered.">        if (requestedUpper == null &amp;&amp; requestedLower == null) {</span>
+<span class="fc" id="L68">            logger.warn(&quot;Validation failed: both upper and lower threshold values are null on update&quot;);</span>
+<span class="fc" id="L69">            throw new InvalidThresholdException(</span>
+                    &quot;At least one of upperThresholdPercent or lowerThresholdPercent must be provided.&quot;);
         }
-<span class="fc" id="L34">    }</span>
+
+<span class="fc" id="L73">        validateAndCheckBounds(requestedUpper, requestedLower);</span>
+
+<span class="fc bfc" id="L75" title="All 2 branches covered.">        BigDecimal fallbackUpper = existingUpper != null ? existingUpper : ZERO_THRESHOLD;</span>
+<span class="fc bfc" id="L76" title="All 2 branches covered.">        BigDecimal fallbackLower = existingLower != null ? existingLower : ZERO_THRESHOLD;</span>
+
+<span class="fc" id="L78">        BigDecimal resolvedUpper = resolveUpper(requestedUpper, fallbackUpper);</span>
+<span class="fc" id="L79">        BigDecimal resolvedLower = resolveLower(requestedLower, fallbackLower);</span>
+
+<span class="fc" id="L81">        return new ResolvedPercentages(resolvedUpper, resolvedLower);</span>
+    }
+
+    private BigDecimal resolveUpper(BigDecimal requested, BigDecimal fallback) {
+<span class="fc bfc" id="L85" title="All 2 branches covered.">        if (requested == null) {</span>
+<span class="fc" id="L86">            return fallback;</span>
+        }
+<span class="fc bfc" id="L88" title="All 2 branches covered.">        if (requested.compareTo(BigDecimal.ZERO) == 0) {</span>
+<span class="fc" id="L89">            return ZERO_THRESHOLD;</span>
+        }
+<span class="fc" id="L91">        return requested.setScale(2, RoundingMode.HALF_UP);</span>
+    }
+
+    private BigDecimal resolveLower(BigDecimal requested, BigDecimal fallback) {
+<span class="fc bfc" id="L95" title="All 2 branches covered.">        if (requested == null) {</span>
+<span class="fc" id="L96">            return fallback;</span>
+        }
+<span class="fc bfc" id="L98" title="All 2 branches covered.">        if (requested.compareTo(BigDecimal.ZERO) == 0) {</span>
+<span class="fc" id="L99">            return ZERO_THRESHOLD;</span>
+        }
+<span class="fc" id="L101">        return requested.abs().negate().setScale(2, RoundingMode.HALF_UP);</span>
+    }
+
+    private void validateAndCheckBounds(BigDecimal upper, BigDecimal lower) {
+<span class="fc bfc" id="L105" title="All 2 branches covered.">        if (upper != null) {</span>
+<span class="fc bfc" id="L106" title="All 2 branches covered.">            if (upper.compareTo(BigDecimal.ZERO) &lt; 0) {</span>
+<span class="fc" id="L107">                logger.warn(&quot;Validation failed: negative upper threshold provided ({})&quot;, upper);</span>
+<span class="fc" id="L108">                throw new InvalidThresholdException(</span>
+                        &quot;Upper threshold must be &gt;= 0% (0 means disabled). Provided: &quot; + upper + &quot;%&quot;);
+            }
+<span class="fc bfc" id="L111" title="All 2 branches covered.">            if (upper.compareTo(MAX_UPPER) &gt; 0) {</span>
+<span class="fc" id="L112">                logger.warn(&quot;Validation failed: upper threshold exceeded 500% ({})&quot;, upper);</span>
+<span class="fc" id="L113">                throw new InvalidThresholdException(</span>
+                        &quot;Upper threshold cannot exceed 500%. Provided: &quot; + upper + &quot;%&quot;);
+            }
+        }
+
+<span class="fc bfc" id="L118" title="All 4 branches covered.">        if (lower != null &amp;&amp; lower.abs().compareTo(MAX_LOWER_MAGNITUDE) &gt; 0) {</span>
+<span class="fc" id="L119">            logger.warn(&quot;Validation failed: lower threshold magnitude exceeded 100% ({})&quot;, lower);</span>
+<span class="fc" id="L120">            throw new InvalidThresholdException(</span>
+                    &quot;Lower threshold magnitude cannot exceed 100%. Provided: &quot; + lower + &quot;%&quot;);
+        }
+<span class="fc" id="L123">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

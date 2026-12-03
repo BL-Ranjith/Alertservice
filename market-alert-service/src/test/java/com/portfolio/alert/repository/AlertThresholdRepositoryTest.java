@@ -22,8 +22,9 @@ class AlertThresholdRepositoryTest {
     @DisplayName("US8 Repository: Persist, retrieve, check existence, and delete alert threshold")
     void crudOperations_Success() {
         AlertThreshold threshold = new AlertThreshold();
-        threshold.setUserId("user999");
-        threshold.setStockSymbol("HDFCBANK");
+        threshold.setUserId("user999@example.com");
+        threshold.setStockId(15L);
+        threshold.setTickerSymbol("HDFCBANK");
         threshold.setUpperThresholdPercent(new BigDecimal("5.50"));
         threshold.setLowerThresholdPercent(new BigDecimal("-2.50"));
 
@@ -32,17 +33,22 @@ class AlertThresholdRepositoryTest {
         assertNotNull(saved.getCreatedAt());
         assertNotNull(saved.getUpdatedAt());
 
-        boolean exists = repository.existsByUserIdAndStockSymbol("user999", "HDFCBANK");
-        assertTrue(exists);
+        assertTrue(repository.existsByUserIdAndStockId("user999@example.com", 15L));
+        assertTrue(repository.existsByUserIdAndTickerSymbol("user999@example.com", "HDFCBANK"));
 
-        List<AlertThreshold> list = repository.findByUserId("user999");
+        List<AlertThreshold> list = repository.findByUserId("user999@example.com");
         assertEquals(1, list.size());
 
-        Optional<AlertThreshold> fetched = repository.findByUserIdAndStockSymbol("user999", "HDFCBANK");
-        assertTrue(fetched.isPresent());
-        assertEquals(new BigDecimal("5.50"), fetched.get().getUpperThresholdPercent());
+        Optional<AlertThreshold> fetchedById = repository.findByUserIdAndStockId("user999@example.com", 15L);
+        assertTrue(fetchedById.isPresent());
+        assertEquals("HDFCBANK", fetchedById.get().getTickerSymbol());
+        assertEquals(new BigDecimal("5.50"), fetchedById.get().getUpperThresholdPercent());
+
+        Optional<AlertThreshold> fetchedByTicker = repository.findByUserIdAndTickerSymbol("user999@example.com", "HDFCBANK");
+        assertTrue(fetchedByTicker.isPresent());
+        assertEquals(15L, fetchedByTicker.get().getStockId());
 
         repository.delete(saved);
-        assertFalse(repository.existsByUserIdAndStockSymbol("user999", "HDFCBANK"));
+        assertFalse(repository.existsByUserIdAndStockId("user999@example.com", 15L));
     }
 }

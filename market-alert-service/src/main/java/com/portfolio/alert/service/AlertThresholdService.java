@@ -1,20 +1,16 @@
 package com.portfolio.alert.service;
 
-import com.portfolio.alert.dto.CreateThresholdRequest;
-import com.portfolio.alert.dto.ThresholdResponse;
-import com.portfolio.alert.dto.UpdateThresholdRequest;
-
-import java.util.List;
+import com.portfolio.alert.dto.*;
 
 public interface AlertThresholdService {
 
     ThresholdResponse setThreshold(CreateThresholdRequest request);
 
-    ThresholdResponse updateThreshold(String userId, String stockSymbol, UpdateThresholdRequest request);
+    ThresholdResponse updateThreshold(String userId, Long stockId, UpdateThresholdRequest request);
 
-    List<ThresholdResponse> getThresholdsByUser(String userId);
+    UserThresholdsResponse getThresholdsByUser(String userId);
 
-    ThresholdResponse getThresholdByUserAndStock(String userId, String stockSymbol);
+    ThresholdResponse getThresholdByUserAndStock(String userId, Long stockId);
 
-    void deleteThreshold(String userId, String stockSymbol);
+    DeleteThresholdResponse deleteThreshold(String userId, Long stockId);
 }

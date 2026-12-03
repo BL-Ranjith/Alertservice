@@ -10,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
@@ -18,14 +19,22 @@ import static org.mockito.Mockito.when;
 class DtoAndEntityTest {
 
     @Test
-    @DisplayName("Test DTOs and AlertThreshold Entity getters/setters/toString")
+    @DisplayName("Test DTOs and AlertThreshold Entity getters/setters/defaults/toString")
     void testEntityAndDtos() {
+        AlertThreshold defaultThreshold = new AlertThreshold();
+        assertEquals(new BigDecimal("0.00"), defaultThreshold.getUpperThresholdPercent());
+        assertEquals(new BigDecimal("0.00"), defaultThreshold.getLowerThresholdPercent());
+
         LocalDateTime now = LocalDateTime.now();
-        AlertThreshold threshold = new AlertThreshold(1L, "u1", "INFY", new BigDecimal("5.00"), new BigDecimal("-3.00"), now, now);
+        AlertThreshold threshold = new AlertThreshold(
+                1L, "u1@example.com", 10L, "INFY",
+                new BigDecimal("5.00"), new BigDecimal("-3.00"), now, now
+        );
 
         assertEquals(1L, threshold.getId());
-        assertEquals("u1", threshold.getUserId());
-        assertEquals("INFY", threshold.getStockSymbol());
+        assertEquals("u1@example.com", threshold.getUserId());
+        assertEquals(10L, threshold.getStockId());
+        assertEquals("INFY", threshold.getTickerSymbol());
         assertEquals(new BigDecimal("5.00"), threshold.getUpperThresholdPercent());
         assertEquals(new BigDecimal("-3.00"), threshold.getLowerThresholdPercent());
         assertNotNull(threshold.getCreatedAt());
@@ -33,32 +42,74 @@ class DtoAndEntityTest {
         assertTrue(threshold.toString().contains("INFY"));
 
         threshold.setId(2L);
-        threshold.setUserId("u2");
-        threshold.setStockSymbol("TCS");
+        threshold.setUserId("u2@example.com");
+        threshold.setStockId(20L);
+        threshold.setTickerSymbol("TCS");
         threshold.setUpperThresholdPercent(new BigDecimal("10.00"));
         threshold.setLowerThresholdPercent(new BigDecimal("-5.00"));
         threshold.setCreatedAt(now);
         threshold.setUpdatedAt(now);
         assertEquals(2L, threshold.getId());
+        assertEquals(20L, threshold.getStockId());
 
-        ThresholdResponse response = new ThresholdResponse(1L, "u1", "INFY", new BigDecimal("5.00"), new BigDecimal("-3.00"), now, now);
-        assertEquals("INFY", response.getStockSymbol());
+        ThresholdResponse response = new ThresholdResponse(
+                "Created", 1L, "u1@example.com", 10L, "INFY",
+                new BigDecimal("5.00"), new BigDecimal("-3.00"), true, true, now, now
+        );
+        assertEquals("Created", response.getMessage());
+        assertEquals("INFY", response.getTickerSymbol());
+        assertEquals(10L, response.getStockId());
+        assertTrue(response.isUpperAlertEnabled());
+        assertTrue(response.isLowerAlertEnabled());
+        response.setMessage("Updated");
         response.setId(3L);
-        response.setUserId("u3");
-        response.setStockSymbol("WIPRO");
-        response.setUpperThresholdPercent(new BigDecimal("6.00"));
+        response.setUserId("u3@example.com");
+        response.setStockId(30L);
+        response.setTickerSymbol("WIPRO");
+        response.setUpperThresholdPercent(new BigDecimal("0.00"));
         response.setLowerThresholdPercent(new BigDecimal("-2.00"));
+        response.setUpperAlertEnabled(false);
+        response.setLowerAlertEnabled(true);
         response.setCreatedAt(now);
         response.setUpdatedAt(now);
+        assertEquals("Updated", response.getMessage());
         assertEquals(3L, response.getId());
+        assertEquals(30L, response.getStockId());
+        assertFalse(response.isUpperAlertEnabled());
+        assertTrue(response.isLowerAlertEnabled());
 
+        UserThresholdsResponse listRes = new UserThresholdsResponse();
+        listRes.setMessage("Found 1");
+        listRes.setUserId("u1@example.com");
+        listRes.setCount(1);
+        listRes.setThresholds(List.of(response));
+        assertEquals("Found 1", listRes.getMessage());
+        assertEquals("u1@example.com", listRes.getUserId());
+        assertEquals(1, listRes.getCount());
+        assertEquals(1, listRes.getThresholds().size());
+
+        DeleteThresholdResponse delRes = new DeleteThresholdResponse();
+        delRes.setMessage("Deleted");
+        delRes.setDeletedThresholdId(1L);
+        delRes.setUserId("u1@example.com");
+        delRes.setStockId(10L);
+        delRes.setTickerSymbol("INFY");
+        delRes.setTimestamp(now);
+        assertEquals("Deleted", delRes.getMessage());
+        assertEquals(1L, delRes.getDeletedThresholdId());
+        assertEquals("u1@example.com", delRes.getUserId());
+        assertEquals(10L, delRes.getStockId());
+        assertEquals("INFY", delRes.getTickerSymbol());
+        assertEquals(now, delRes.getTimestamp());
 
         CreateThresholdRequest req = new CreateThresholdRequest();
-        req.setUserId("u1");
-        req.setStockSymbol("INFY");
+        req.setUserId("u1@example.com");
+        req.setStockId(10L);
+        req.setTickerSymbol("INFY");
         req.setUpperThresholdPercent(new BigDecimal("5.00"));
         req.setLowerThresholdPercent(new BigDecimal("-3.00"));
-        assertEquals("INFY", req.getStockSymbol());
+        assertEquals("INFY", req.getTickerSymbol());
+        assertEquals(10L, req.getStockId());
 
         UpdateThresholdRequest updateReq = new UpdateThresholdRequest();
         updateReq.setUpperThresholdPercent(new BigDecimal("6.00"));
