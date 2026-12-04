@@ -27,3 +27,264 @@
 2026-12-04T10:37:08.340+05:30 DEBUG [http-nio-0.0.0.0-8081-exec-1] c.p.a.service.AlertThresholdServiceImpl  [7754610d-7996-4d72-949d-6062749bcc24|bridgelabz.com] : Executing setThreshold: userId='bridgelabz.com', stockId=1, ticker='RELIANCE'
 2026-12-04T10:37:08.340+05:30 WARN  [http-nio-0.0.0.0-8081-exec-1] c.p.alert.validator.ThresholdValidator   [7754610d-7996-4d72-949d-6062749bcc24|bridgelabz.com] : Validation failed: both upper and lower thresholds resolved to 0.00 on create
 2026-12-04T10:37:08.348+05:30 WARN  [http-nio-0.0.0.0-8081-exec-1] c.p.a.exception.GlobalExceptionHandler   [7754610d-7996-4d72-949d-6062749bcc24|bridgelabz.com] : Client 400 Bad Request at [/api/v1/alerts/thresholds] - At least one non-zero threshold (upper or lower) must be set.
+2026-12-04T10:37:38.922+05:30 INFO  [http-nio-0.0.0.0-8081-exec-4] c.p.a.c.AlertThresholdController         [5b9c83cc-ecad-4937-990e-915ece6db264|bridgelabz.com] : Incoming REST POST [/api/v1/alerts/thresholds] from IP=0:0:0:0:0:0:0:1 - payload: userId=bridgelabz.com, stockId=1, ticker=RELIANCE, upper=10, lower=10
+2026-12-04T10:37:38.931+05:30 DEBUG [http-nio-0.0.0.0-8081-exec-4] c.p.a.service.AlertThresholdServiceImpl  [5b9c83cc-ecad-4937-990e-915ece6db264|bridgelabz.com] : Executing setThreshold: userId='bridgelabz.com', stockId=1, ticker='RELIANCE'
+2026-12-04T10:37:39.114+05:30 DEBUG [http-nio-0.0.0.0-8081-exec-4] org.hibernate.SQL                        [5b9c83cc-ecad-4937-990e-915ece6db264|bridgelabz.com] : 
+    select
+        at1_0.id 
+    from
+        alert_thresholds at1_0 
+    where
+        at1_0.user_id=? 
+        and at1_0.stock_id=? 
+    limit
+        ?
+2026-12-04T10:37:39.164+05:30 DEBUG [http-nio-0.0.0.0-8081-exec-4] org.hibernate.SQL                        [5b9c83cc-ecad-4937-990e-915ece6db264|bridgelabz.com] : 
+    insert 
+    into
+        alert_thresholds
+        (created_at, lower_threshold_percent, stock_id, ticker_symbol, updated_at, upper_threshold_percent, user_id) 
+    values
+        (?, ?, ?, ?, ?, ?, ?)
+2026-12-04T10:37:39.197+05:30 INFO  [http-nio-0.0.0.0-8081-exec-4] AUDIT_LOGGER                             [5b9c83cc-ecad-4937-990e-915ece6db264|bridgelabz.com] : ACTION=CREATE_THRESHOLD | STATUS=SUCCESS | userId='bridgelabz.com' | stockId=1 | ticker='RELIANCE' | upper=10.00% | lower=-10.00% | thresholdId=10
+2026-12-04T10:37:39.222+05:30 INFO  [http-nio-0.0.0.0-8081-exec-4] c.p.a.c.AlertThresholdController         [5b9c83cc-ecad-4937-990e-915ece6db264|bridgelabz.com] : Completed REST POST [/api/v1/alerts/thresholds] with status=201 Created in 300ms
+2026-12-04T10:39:37.041+05:30 INFO  [http-nio-0.0.0.0-8081-exec-7] c.p.a.c.AlertThresholdController         [beca2f6d-7fc0-4591-aa9a-1338e5a65a45|bridgelabz.com] : Incoming REST POST [/api/v1/alerts/thresholds] from IP=0:0:0:0:0:0:0:1 - payload: userId=bridgelabz.com, stockId=1, ticker=RELIANCE, upper=null, lower=null
+2026-12-04T10:39:37.041+05:30 DEBUG [http-nio-0.0.0.0-8081-exec-7] c.p.a.service.AlertThresholdServiceImpl  [beca2f6d-7fc0-4591-aa9a-1338e5a65a45|bridgelabz.com] : Executing setThreshold: userId='bridgelabz.com', stockId=1, ticker='RELIANCE'
+2026-12-04T10:39:37.041+05:30 WARN  [http-nio-0.0.0.0-8081-exec-7] c.p.alert.validator.ThresholdValidator   [beca2f6d-7fc0-4591-aa9a-1338e5a65a45|bridgelabz.com] : Validation failed: neither upper nor lower threshold provided on create
+2026-12-04T10:39:37.041+05:30 WARN  [http-nio-0.0.0.0-8081-exec-7] c.p.a.exception.GlobalExceptionHandler   [beca2f6d-7fc0-4591-aa9a-1338e5a65a45|bridgelabz.com] : Client 400 Bad Request at [/api/v1/alerts/thresholds] - At least one of upperThresholdPercent or lowerThresholdPercent must be set.
+2026-12-04T10:40:02.580+05:30 INFO  [http-nio-0.0.0.0-8081-exec-9] c.p.a.c.AlertThresholdController         [791e1c49-3df7-4df1-85ef-a2a741412109|bridgelabz1.com] : Incoming REST POST [/api/v1/alerts/thresholds] from IP=0:0:0:0:0:0:0:1 - payload: userId=bridgelabz1.com, stockId=1, ticker=RELIANCE, upper=null, lower=10
+2026-12-04T10:40:02.582+05:30 DEBUG [http-nio-0.0.0.0-8081-exec-9] c.p.a.service.AlertThresholdServiceImpl  [791e1c49-3df7-4df1-85ef-a2a741412109|bridgelabz1.com] : Executing setThreshold: userId='bridgelabz1.com', stockId=1, ticker='RELIANCE'
+2026-12-04T10:40:02.584+05:30 DEBUG [http-nio-0.0.0.0-8081-exec-9] org.hibernate.SQL                        [791e1c49-3df7-4df1-85ef-a2a741412109|bridgelabz1.com] : 
+    select
+        at1_0.id 
+    from
+        alert_thresholds at1_0 
+    where
+        at1_0.user_id=? 
+        and at1_0.stock_id=? 
+    limit
+        ?
+2026-12-04T10:40:02.588+05:30 DEBUG [http-nio-0.0.0.0-8081-exec-9] org.hibernate.SQL                        [791e1c49-3df7-4df1-85ef-a2a741412109|bridgelabz1.com] : 
+    insert 
+    into
+        alert_thresholds
+        (created_at, lower_threshold_percent, stock_id, ticker_symbol, updated_at, upper_threshold_percent, user_id) 
+    values
+        (?, ?, ?, ?, ?, ?, ?)
+2026-12-04T10:40:02.590+05:30 INFO  [http-nio-0.0.0.0-8081-exec-9] AUDIT_LOGGER                             [791e1c49-3df7-4df1-85ef-a2a741412109|bridgelabz1.com] : ACTION=CREATE_THRESHOLD | STATUS=SUCCESS | userId='bridgelabz1.com' | stockId=1 | ticker='RELIANCE' | upper=0.00% | lower=-10.00% | thresholdId=11
+2026-12-04T10:40:02.597+05:30 INFO  [http-nio-0.0.0.0-8081-exec-9] c.p.a.c.AlertThresholdController         [791e1c49-3df7-4df1-85ef-a2a741412109|bridgelabz1.com] : Completed REST POST [/api/v1/alerts/thresholds] with status=201 Created in 17ms
+2026-12-04T10:40:15.853+05:30 INFO  [http-nio-0.0.0.0-8081-exec-1] c.p.a.c.AlertThresholdController         [cee77cfa-5916-4bf8-b7d5-2acbff716f5e|bridgelabz1.com] : Incoming REST POST [/api/v1/alerts/thresholds] from IP=0:0:0:0:0:0:0:1 - payload: userId=bridgelabz1.com, stockId=1, ticker=RELIANCE, upper=10, lower=null
+2026-12-04T10:40:15.853+05:30 DEBUG [http-nio-0.0.0.0-8081-exec-1] c.p.a.service.AlertThresholdServiceImpl  [cee77cfa-5916-4bf8-b7d5-2acbff716f5e|bridgelabz1.com] : Executing setThreshold: userId='bridgelabz1.com', stockId=1, ticker='RELIANCE'
+2026-12-04T10:40:15.856+05:30 DEBUG [http-nio-0.0.0.0-8081-exec-1] org.hibernate.SQL                        [cee77cfa-5916-4bf8-b7d5-2acbff716f5e|bridgelabz1.com] : 
+    select
+        at1_0.id 
+    from
+        alert_thresholds at1_0 
+    where
+        at1_0.user_id=? 
+        and at1_0.stock_id=? 
+    limit
+        ?
+2026-12-04T10:40:15.858+05:30 WARN  [http-nio-0.0.0.0-8081-exec-1] c.p.a.service.AlertThresholdServiceImpl  [cee77cfa-5916-4bf8-b7d5-2acbff716f5e|bridgelabz1.com] : SetThreshold rejected - duplicate configuration exists: userId='bridgelabz1.com', stockId=1, ticker='RELIANCE'
+2026-12-04T10:40:15.860+05:30 WARN  [http-nio-0.0.0.0-8081-exec-1] c.p.a.exception.GlobalExceptionHandler   [cee77cfa-5916-4bf8-b7d5-2acbff716f5e|bridgelabz1.com] : Client 409 Conflict at [/api/v1/alerts/thresholds] - Threshold already exists for user 'bridgelabz1.com' and stockId '1'. Use PUT API to update.
+2026-12-04T10:40:56.000+05:30 INFO  [http-nio-0.0.0.0-8081-exec-5] c.p.a.c.AlertThresholdController         [8ac9fdca-9d12-4441-bdc6-a0c80adf85f9|bridgelabz1.com] : Incoming REST POST [/api/v1/alerts/thresholds] from IP=0:0:0:0:0:0:0:1 - payload: userId=bridgelabz1.com, stockId=1, ticker=RELIANCE, upper=10, lower=null
+2026-12-04T10:40:56.000+05:30 DEBUG [http-nio-0.0.0.0-8081-exec-5] c.p.a.service.AlertThresholdServiceImpl  [8ac9fdca-9d12-4441-bdc6-a0c80adf85f9|bridgelabz1.com] : Executing setThreshold: userId='bridgelabz1.com', stockId=1, ticker='RELIANCE'
+2026-12-04T10:40:56.006+05:30 DEBUG [http-nio-0.0.0.0-8081-exec-5] org.hibernate.SQL                        [8ac9fdca-9d12-4441-bdc6-a0c80adf85f9|bridgelabz1.com] : 
+    select
+        at1_0.id 
+    from
+        alert_thresholds at1_0 
+    where
+        at1_0.user_id=? 
+        and at1_0.stock_id=? 
+    limit
+        ?
+2026-12-04T10:40:56.008+05:30 WARN  [http-nio-0.0.0.0-8081-exec-5] c.p.a.service.AlertThresholdServiceImpl  [8ac9fdca-9d12-4441-bdc6-a0c80adf85f9|bridgelabz1.com] : SetThreshold rejected - duplicate configuration exists: userId='bridgelabz1.com', stockId=1, ticker='RELIANCE'
+2026-12-04T10:40:56.010+05:30 WARN  [http-nio-0.0.0.0-8081-exec-5] c.p.a.exception.GlobalExceptionHandler   [8ac9fdca-9d12-4441-bdc6-a0c80adf85f9|bridgelabz1.com] : Client 409 Conflict at [/api/v1/alerts/thresholds] - Threshold already exists for user 'bridgelabz1.com' and stockId '1'. Use PUT API to update.
+2026-12-04T10:41:45.529+05:30 INFO  [http-nio-0.0.0.0-8081-exec-8] c.p.a.c.AlertThresholdController         [f8434a12-d020-4d05-9c47-aec826579a34|bridgelabz2.com] : Incoming REST POST [/api/v1/alerts/thresholds] from IP=0:0:0:0:0:0:0:1 - payload: userId=bridgelabz2.com, stockId=1, ticker=RELIANCE, upper=10, lower=null
+2026-12-04T10:41:45.531+05:30 DEBUG [http-nio-0.0.0.0-8081-exec-8] c.p.a.service.AlertThresholdServiceImpl  [f8434a12-d020-4d05-9c47-aec826579a34|bridgelabz2.com] : Executing setThreshold: userId='bridgelabz2.com', stockId=1, ticker='RELIANCE'
+2026-12-04T10:41:45.534+05:30 DEBUG [http-nio-0.0.0.0-8081-exec-8] org.hibernate.SQL                        [f8434a12-d020-4d05-9c47-aec826579a34|bridgelabz2.com] : 
+    select
+        at1_0.id 
+    from
+        alert_thresholds at1_0 
+    where
+        at1_0.user_id=? 
+        and at1_0.stock_id=? 
+    limit
+        ?
+2026-12-04T10:41:45.538+05:30 DEBUG [http-nio-0.0.0.0-8081-exec-8] org.hibernate.SQL                        [f8434a12-d020-4d05-9c47-aec826579a34|bridgelabz2.com] : 
+    insert 
+    into
+        alert_thresholds
+        (created_at, lower_threshold_percent, stock_id, ticker_symbol, updated_at, upper_threshold_percent, user_id) 
+    values
+        (?, ?, ?, ?, ?, ?, ?)
+2026-12-04T10:41:45.546+05:30 INFO  [http-nio-0.0.0.0-8081-exec-8] AUDIT_LOGGER                             [f8434a12-d020-4d05-9c47-aec826579a34|bridgelabz2.com] : ACTION=CREATE_THRESHOLD | STATUS=SUCCESS | userId='bridgelabz2.com' | stockId=1 | ticker='RELIANCE' | upper=10.00% | lower=0.00% | thresholdId=12
+2026-12-04T10:41:45.553+05:30 INFO  [http-nio-0.0.0.0-8081-exec-8] c.p.a.c.AlertThresholdController         [f8434a12-d020-4d05-9c47-aec826579a34|bridgelabz2.com] : Completed REST POST [/api/v1/alerts/thresholds] with status=201 Created in 24ms
+2026-12-04T10:43:05.601+05:30 WARN  [http-nio-0.0.0.0-8081-exec-2] c.p.a.exception.GlobalExceptionHandler   [2995a14f-f0c8-4b4c-a72f-031ed718141d|ANONYMOUS] : Validation failure at [/api/v1/alerts/thresholds/users/bridgelabz1.com/stocks/1] - Invalid fields: {upperThresholdPercent=Upper threshold cannot be 0 or negative on update; must be between 0.01% and 500.00%}
+2026-12-04T10:43:18.278+05:30 INFO  [http-nio-0.0.0.0-8081-exec-3] c.p.a.c.AlertThresholdController         [81b7cf05-63f4-40ab-8fd8-14a4c8e921a6|bridgelabz1.com] : Incoming REST PUT [/api/v1/alerts/thresholds/users/bridgelabz1.com/stocks/1] for user='bridgelabz1.com', stockId=1 - payload: upper=10, lower=null
+2026-12-04T10:43:18.285+05:30 DEBUG [http-nio-0.0.0.0-8081-exec-3] c.p.a.service.AlertThresholdServiceImpl  [81b7cf05-63f4-40ab-8fd8-14a4c8e921a6|bridgelabz1.com] : Executing updateThreshold: userId='bridgelabz1.com', stockId=1
+2026-12-04T10:43:18.381+05:30 DEBUG [http-nio-0.0.0.0-8081-exec-3] org.hibernate.SQL                        [81b7cf05-63f4-40ab-8fd8-14a4c8e921a6|bridgelabz1.com] : 
+    select
+        at1_0.id,
+        at1_0.created_at,
+        at1_0.lower_threshold_percent,
+        at1_0.stock_id,
+        at1_0.ticker_symbol,
+        at1_0.updated_at,
+        at1_0.upper_threshold_percent,
+        at1_0.user_id 
+    from
+        alert_thresholds at1_0 
+    where
+        at1_0.user_id=? 
+        and at1_0.stock_id=?
+2026-12-04T10:43:18.431+05:30 INFO  [http-nio-0.0.0.0-8081-exec-3] AUDIT_LOGGER                             [81b7cf05-63f4-40ab-8fd8-14a4c8e921a6|bridgelabz1.com] : ACTION=UPDATE_THRESHOLD | STATUS=SUCCESS | userId='bridgelabz1.com' | stockId=1 | ticker='RELIANCE' | oldUpper=0.00% | oldLower=-10.00% | newUpper=10.00% | newLower=-10.00% | thresholdId=11
+2026-12-04T10:43:18.473+05:30 DEBUG [http-nio-0.0.0.0-8081-exec-3] org.hibernate.SQL                        [81b7cf05-63f4-40ab-8fd8-14a4c8e921a6|bridgelabz1.com] : 
+    update
+        alert_thresholds 
+    set
+        lower_threshold_percent=?,
+        stock_id=?,
+        ticker_symbol=?,
+        updated_at=?,
+        upper_threshold_percent=?,
+        user_id=? 
+    where
+        id=?
+2026-12-04T10:43:18.489+05:30 INFO  [http-nio-0.0.0.0-8081-exec-3] c.p.a.c.AlertThresholdController         [81b7cf05-63f4-40ab-8fd8-14a4c8e921a6|bridgelabz1.com] : Completed REST PUT [/api/v1/alerts/thresholds/users/bridgelabz1.com/stocks/1] with status=200 OK in 211ms
+2026-12-04T10:43:44.757+05:30 INFO  [http-nio-0.0.0.0-8081-exec-6] c.p.a.c.AlertThresholdController         [b8280e75-9337-4afe-bc67-d0520d018412|bridgelabz2.com] : Incoming REST PUT [/api/v1/alerts/thresholds/users/bridgelabz2.com/stocks/1] for user='bridgelabz2.com', stockId=1 - payload: upper=null, lower=10
+2026-12-04T10:43:44.757+05:30 DEBUG [http-nio-0.0.0.0-8081-exec-6] c.p.a.service.AlertThresholdServiceImpl  [b8280e75-9337-4afe-bc67-d0520d018412|bridgelabz2.com] : Executing updateThreshold: userId='bridgelabz2.com', stockId=1
+2026-12-04T10:43:44.757+05:30 DEBUG [http-nio-0.0.0.0-8081-exec-6] org.hibernate.SQL                        [b8280e75-9337-4afe-bc67-d0520d018412|bridgelabz2.com] : 
+    select
+        at1_0.id,
+        at1_0.created_at,
+        at1_0.lower_threshold_percent,
+        at1_0.stock_id,
+        at1_0.ticker_symbol,
+        at1_0.updated_at,
+        at1_0.upper_threshold_percent,
+        at1_0.user_id 
+    from
+        alert_thresholds at1_0 
+    where
+        at1_0.user_id=? 
+        and at1_0.stock_id=?
+2026-12-04T10:43:44.765+05:30 INFO  [http-nio-0.0.0.0-8081-exec-6] AUDIT_LOGGER                             [b8280e75-9337-4afe-bc67-d0520d018412|bridgelabz2.com] : ACTION=UPDATE_THRESHOLD | STATUS=SUCCESS | userId='bridgelabz2.com' | stockId=1 | ticker='RELIANCE' | oldUpper=10.00% | oldLower=0.00% | newUpper=10.00% | newLower=-10.00% | thresholdId=12
+2026-12-04T10:43:44.765+05:30 DEBUG [http-nio-0.0.0.0-8081-exec-6] org.hibernate.SQL                        [b8280e75-9337-4afe-bc67-d0520d018412|bridgelabz2.com] : 
+    update
+        alert_thresholds 
+    set
+        lower_threshold_percent=?,
+        stock_id=?,
+        ticker_symbol=?,
+        updated_at=?,
+        upper_threshold_percent=?,
+        user_id=? 
+    where
+        id=?
+2026-12-04T10:43:44.776+05:30 INFO  [http-nio-0.0.0.0-8081-exec-6] c.p.a.c.AlertThresholdController         [b8280e75-9337-4afe-bc67-d0520d018412|bridgelabz2.com] : Completed REST PUT [/api/v1/alerts/thresholds/users/bridgelabz2.com/stocks/1] with status=200 OK in 19ms
+2026-12-04T10:44:21.639+05:30 INFO  [http-nio-0.0.0.0-8081-exec-9] c.p.a.c.AlertThresholdController         [711f3706-cc7d-4cf9-ac84-2feeee9634a3|bridgelabz1.com] : Incoming REST GET [/api/v1/alerts/thresholds/users/bridgelabz1.com] for user='bridgelabz1.com'
+2026-12-04T10:44:21.645+05:30 DEBUG [http-nio-0.0.0.0-8081-exec-9] c.p.a.service.AlertThresholdServiceImpl  [711f3706-cc7d-4cf9-ac84-2feeee9634a3|bridgelabz1.com] : Executing getThresholdsByUser: userId='bridgelabz1.com'
+2026-12-04T10:44:21.645+05:30 DEBUG [http-nio-0.0.0.0-8081-exec-9] org.hibernate.SQL                        [711f3706-cc7d-4cf9-ac84-2feeee9634a3|bridgelabz1.com] : 
+    select
+        at1_0.id,
+        at1_0.created_at,
+        at1_0.lower_threshold_percent,
+        at1_0.stock_id,
+        at1_0.ticker_symbol,
+        at1_0.updated_at,
+        at1_0.upper_threshold_percent,
+        at1_0.user_id 
+    from
+        alert_thresholds at1_0 
+    where
+        at1_0.user_id=?
+2026-12-04T10:44:21.654+05:30 DEBUG [http-nio-0.0.0.0-8081-exec-9] c.p.a.service.AlertThresholdServiceImpl  [711f3706-cc7d-4cf9-ac84-2feeee9634a3|bridgelabz1.com] : Found 1 threshold records for userId='bridgelabz1.com'
+2026-12-04T10:44:21.654+05:30 INFO  [http-nio-0.0.0.0-8081-exec-9] c.p.a.c.AlertThresholdController         [711f3706-cc7d-4cf9-ac84-2feeee9634a3|bridgelabz1.com] : Completed REST GET [/api/v1/alerts/thresholds/users/bridgelabz1.com] with status=200 OK, count=1 in 15ms
+2026-12-04T10:44:29.826+05:30 INFO  [http-nio-0.0.0.0-8081-exec-1] c.p.a.c.AlertThresholdController         [677da20c-09fd-4c72-bd81-a5f87a3efa8e|bridgelabz2.com] : Incoming REST GET [/api/v1/alerts/thresholds/users/bridgelabz2.com] for user='bridgelabz2.com'
+2026-12-04T10:44:29.826+05:30 DEBUG [http-nio-0.0.0.0-8081-exec-1] c.p.a.service.AlertThresholdServiceImpl  [677da20c-09fd-4c72-bd81-a5f87a3efa8e|bridgelabz2.com] : Executing getThresholdsByUser: userId='bridgelabz2.com'
+2026-12-04T10:44:29.826+05:30 DEBUG [http-nio-0.0.0.0-8081-exec-1] org.hibernate.SQL                        [677da20c-09fd-4c72-bd81-a5f87a3efa8e|bridgelabz2.com] : 
+    select
+        at1_0.id,
+        at1_0.created_at,
+        at1_0.lower_threshold_percent,
+        at1_0.stock_id,
+        at1_0.ticker_symbol,
+        at1_0.updated_at,
+        at1_0.upper_threshold_percent,
+        at1_0.user_id 
+    from
+        alert_thresholds at1_0 
+    where
+        at1_0.user_id=?
+2026-12-04T10:44:29.835+05:30 DEBUG [http-nio-0.0.0.0-8081-exec-1] c.p.a.service.AlertThresholdServiceImpl  [677da20c-09fd-4c72-bd81-a5f87a3efa8e|bridgelabz2.com] : Found 1 threshold records for userId='bridgelabz2.com'
+2026-12-04T10:44:29.835+05:30 INFO  [http-nio-0.0.0.0-8081-exec-1] c.p.a.c.AlertThresholdController         [677da20c-09fd-4c72-bd81-a5f87a3efa8e|bridgelabz2.com] : Completed REST GET [/api/v1/alerts/thresholds/users/bridgelabz2.com] with status=200 OK, count=1 in 9ms
+2026-12-04T10:44:36.825+05:30 ERROR [http-nio-0.0.0.0-8081-exec-5] c.p.a.exception.GlobalExceptionHandler   [885e5def-ecf1-475e-83d0-6c7fdaf3f587|ANONYMOUS] : Unhandled 500 Server Error at [/api/v1/alerts/thresholds/users/bridgelabz2.com/1] - Exception: No static resource api/v1/alerts/thresholds/users/bridgelabz2.com/1.
+
+org.springframework.web.servlet.resource.NoResourceFoundException: No static resource api/v1/alerts/thresholds/users/bridgelabz2.com/1.
+	at org.springframework.web.servlet.resource.ResourceHttpRequestHandler.handleRequest(ResourceHttpRequestHandler.java:585)
+	at org.springframework.web.servlet.mvc.HttpRequestHandlerAdapter.handle(HttpRequestHandlerAdapter.java:52)
+	at org.springframework.web.servlet.DispatcherServlet.doDispatch(DispatcherServlet.java:1089)
+	at org.springframework.web.servlet.DispatcherServlet.doService(DispatcherServlet.java:979)
+	at org.springframework.web.servlet.FrameworkServlet.processRequest(FrameworkServlet.java:1014)
+	at org.springframework.web.servlet.FrameworkServlet.doGet(FrameworkServlet.java:903)
+	at jakarta.servlet.http.HttpServlet.service(HttpServlet.java:564)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)
+	at jakarta.servlet.http.HttpServlet.service(HttpServlet.java:658)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:195)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:140)
+	at org.apache.tomcat.websocket.server.WsFilter.doFilter(WsFilter.java:51)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:164)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:140)
+	at org.springframework.web.filter.RequestContextFilter.doFilterInternal(RequestContextFilter.java:100)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:164)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:140)
+	at org.springframework.web.filter.FormContentFilter.doFilterInternal(FormContentFilter.java:93)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:164)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:140)
+	at org.springframework.web.filter.CharacterEncodingFilter.doFilterInternal(CharacterEncodingFilter.java:201)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:164)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:140)
+	at com.portfolio.alert.filter.CorrelationIdFilter.doFilter(CorrelationIdFilter.java:37)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:164)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:140)
+	at org.apache.catalina.core.StandardWrapperValve.invoke(StandardWrapperValve.java:167)
+	at org.apache.catalina.core.StandardContextValve.invoke(StandardContextValve.java:90)
+	at org.apache.catalina.authenticator.AuthenticatorBase.invoke(AuthenticatorBase.java:483)
+	at org.apache.catalina.core.StandardHostValve.invoke(StandardHostValve.java:115)
+	at org.apache.catalina.valves.ErrorReportValve.invoke(ErrorReportValve.java:93)
+	at org.apache.catalina.core.StandardEngineValve.invoke(StandardEngineValve.java:74)
+	at org.apache.catalina.connector.CoyoteAdapter.service(CoyoteAdapter.java:344)
+	at org.apache.coyote.http11.Http11Processor.service(Http11Processor.java:384)
+	at org.apache.coyote.AbstractProcessorLight.process(AbstractProcessorLight.java:63)
+	at org.apache.coyote.AbstractProtocol$ConnectionHandler.process(AbstractProtocol.java:905)
+	at org.apache.tomcat.util.net.NioEndpoint$SocketProcessor.doRun(NioEndpoint.java:1741)
+	at org.apache.tomcat.util.net.SocketProcessorBase.run(SocketProcessorBase.java:52)
+	at org.apache.tomcat.util.threads.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1190)
+	at org.apache.tomcat.util.threads.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:659)
+	at org.apache.tomcat.util.threads.TaskThread$WrappingRunnable.run(TaskThread.java:63)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+2026-12-04T10:44:55.648+05:30 INFO  [http-nio-0.0.0.0-8081-exec-7] c.p.a.c.AlertThresholdController         [3fdcf8f0-5295-4c4f-97c9-e7064e318691|bridgelabz2.com] : Incoming REST GET [/api/v1/alerts/thresholds/users/bridgelabz2.com/stocks/1] for user='bridgelabz2.com', stockId=1
+2026-12-04T10:44:55.648+05:30 DEBUG [http-nio-0.0.0.0-8081-exec-7] c.p.a.service.AlertThresholdServiceImpl  [3fdcf8f0-5295-4c4f-97c9-e7064e318691|bridgelabz2.com] : Executing getThresholdByUserAndStock: userId='bridgelabz2.com', stockId=1
+2026-12-04T10:44:55.653+05:30 DEBUG [http-nio-0.0.0.0-8081-exec-7] org.hibernate.SQL                        [3fdcf8f0-5295-4c4f-97c9-e7064e318691|bridgelabz2.com] : 
+    select
+        at1_0.id,
+        at1_0.created_at,
+        at1_0.lower_threshold_percent,
+        at1_0.stock_id,
+        at1_0.ticker_symbol,
+        at1_0.updated_at,
+        at1_0.upper_threshold_percent,
+        at1_0.user_id 
+    from
+        alert_thresholds at1_0 
+    where
+        at1_0.user_id=? 
+        and at1_0.stock_id=?
+2026-12-04T10:44:55.655+05:30 INFO  [http-nio-0.0.0.0-8081-exec-7] c.p.a.c.AlertThresholdController         [3fdcf8f0-5295-4c4f-97c9-e7064e318691|bridgelabz2.com] : Completed REST GET [/api/v1/alerts/thresholds/users/bridgelabz2.com/stocks/1] with status=200 OK in 7ms
