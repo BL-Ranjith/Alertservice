@@ -217,24 +217,20 @@ class AlertThresholdServiceTest {
     }
 
     @Test
-    @DisplayName("US8: PUT setting upper threshold to 0.00 disables upper alert")
-    void updateThreshold_SetUpperZero_DisablesUpperAlert() {
-        UpdateThresholdRequest updateRequest = new UpdateThresholdRequest(
-                BigDecimal.ZERO,
-                null
-        );
-
+    @DisplayName("US8: PUT setting upper or lower threshold to 0 throws InvalidThresholdException and does not save")
+    void updateThreshold_ZeroThreshold_ThrowsException() {
         when(thresholdRepository.findByUserIdAndStockId("user123@example.com", 10L))
                 .thenReturn(Optional.of(sampleThreshold));
-        when(thresholdRepository.save(any(AlertThreshold.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        ThresholdResponse response = thresholdService.updateThreshold("user123@example.com", 10L, updateRequest);
+        UpdateThresholdRequest zeroUpper = new UpdateThresholdRequest(BigDecimal.ZERO, null);
+        assertThrows(InvalidThresholdException.class,
+                () -> thresholdService.updateThreshold("user123@example.com", 10L, zeroUpper));
 
-        assertEquals(new BigDecimal("0.00"), response.getUpperThresholdPercent());
-        assertEquals(new BigDecimal("-5.00"), response.getLowerThresholdPercent());
-        assertFalse(response.isUpperAlertEnabled());
-        assertTrue(response.isLowerAlertEnabled());
-        assertTrue(response.getMessage().contains("upper=0.00% (not set - no alert)"));
+        UpdateThresholdRequest zeroLower = new UpdateThresholdRequest(null, new BigDecimal("0.00"));
+        assertThrows(InvalidThresholdException.class,
+                () -> thresholdService.updateThreshold("user123@example.com", 10L, zeroLower));
+
+        verify(thresholdRepository, never()).save(any());
     }
 
     @Test

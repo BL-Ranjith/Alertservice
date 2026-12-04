@@ -1,12 +1,14 @@
 package com.portfolio.alert.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import java.math.BigDecimal;
 
 public class UpdateThresholdRequest {
 
-    @DecimalMin(value = "0.00", message = "Upper threshold must be >= 0% (0 means disabled)")
+    @DecimalMin(value = "0.01", message = "Upper threshold cannot be 0 or negative on update; must be between 0.01% and 500.00%")
     @DecimalMax(value = "500.00", message = "Upper threshold cannot exceed 500%")
     private BigDecimal upperThresholdPercent;
 
@@ -20,6 +22,12 @@ public class UpdateThresholdRequest {
     public UpdateThresholdRequest(BigDecimal upperThresholdPercent, BigDecimal lowerThresholdPercent) {
         this.upperThresholdPercent = upperThresholdPercent;
         this.lowerThresholdPercent = lowerThresholdPercent;
+    }
+
+    @JsonIgnore
+    @AssertTrue(message = "Lower threshold cannot be 0 on update; provide a non-zero value (magnitude 0.01% to 100.00%)")
+    public boolean isLowerThresholdNonZero() {
+        return lowerThresholdPercent == null || lowerThresholdPercent.compareTo(BigDecimal.ZERO) != 0;
     }
 
     public BigDecimal getUpperThresholdPercent() {

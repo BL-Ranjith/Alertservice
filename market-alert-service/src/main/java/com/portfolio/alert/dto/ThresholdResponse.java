@@ -4,7 +4,6 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 public class ThresholdResponse {
-
     private String message;
     private Long id;
     private String userId;

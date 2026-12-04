@@ -55,7 +55,8 @@ public class ThresholdValidator {
     /**
      * Resolves and validates thresholds for UPDATE:
      * - At least one of upper or lower must be provided.
-     * - Upper is stored >= 0.00 (0.00 disables upper alert); Lower is converted to <= 0.00 (0.00 disables lower alert).
+     * - Zero (0 / 0.00) is NOT allowed on update for either upper or lower.
+     * - Upper must be > 0.00 (<= 500.00); Lower is converted to < 0.00 (magnitude <= 100.00).
      * - Omitted side preserves existing value from DB.
      */
     public ResolvedPercentages resolveForUpdate(
@@ -68,6 +69,18 @@ public class ThresholdValidator {
             logger.warn("Validation failed: both upper and lower threshold values are null on update");
             throw new InvalidThresholdException(
                     "At least one of upperThresholdPercent or lowerThresholdPercent must be provided.");
+        }
+
+        if (requestedUpper != null && requestedUpper.compareTo(BigDecimal.ZERO) == 0) {
+            logger.warn("Validation failed: upper threshold cannot be 0 on update");
+            throw new InvalidThresholdException(
+                    "Upper threshold cannot be 0 on update. Provide a value between 0.01% and 500.00%.");
+        }
+
+        if (requestedLower != null && requestedLower.compareTo(BigDecimal.ZERO) == 0) {
+            logger.warn("Validation failed: lower threshold cannot be 0 on update");
+            throw new InvalidThresholdException(
+                    "Lower threshold cannot be 0 on update. Provide a non-zero value (magnitude 0.01% to 100.00%).");
         }
 
         validateAndCheckBounds(requestedUpper, requestedLower);

@@ -76,17 +76,23 @@ class ThresholdValidatorTest {
     }
 
     @Test
-    @DisplayName("Validator UPDATE: Setting threshold to 0.00 disables alert on that side")
-    void resolveForUpdate_ZeroDisablesAlert() {
-        ThresholdValidator.ResolvedPercentages disabledUpper = validator.resolveForUpdate(
-                BigDecimal.ZERO, null, new BigDecimal("10.00"), new BigDecimal("-5.00"));
-        assertEquals(new BigDecimal("0.00"), disabledUpper.upper());
-        assertEquals(new BigDecimal("-5.00"), disabledUpper.lower());
+    @DisplayName("Validator UPDATE: Setting upper or lower to 0 / 0.00 throws InvalidThresholdException")
+    void resolveForUpdate_ZeroThrowsValidation() {
+        assertThrows(InvalidThresholdException.class, () ->
+                validator.resolveForUpdate(BigDecimal.ZERO, null, new BigDecimal("10.00"), new BigDecimal("-5.00")));
+        assertThrows(InvalidThresholdException.class, () ->
+                validator.resolveForUpdate(null, new BigDecimal("0.00"), new BigDecimal("10.00"), new BigDecimal("-5.00")));
+        assertThrows(InvalidThresholdException.class, () ->
+                validator.resolveForUpdate(BigDecimal.ZERO, BigDecimal.ZERO, new BigDecimal("10.00"), new BigDecimal("-5.00")));
+    }
 
-        ThresholdValidator.ResolvedPercentages disabledLower = validator.resolveForUpdate(
-                null, BigDecimal.ZERO, new BigDecimal("10.00"), new BigDecimal("-5.00"));
-        assertEquals(new BigDecimal("10.00"), disabledLower.upper());
-        assertEquals(new BigDecimal("0.00"), disabledLower.lower());
+    @Test
+    @DisplayName("Validator UPDATE: Omitting one side keeps existing 0.00 when previously unset")
+    void resolveForUpdate_OmittedSidePreservesExistingZero() {
+        ThresholdValidator.ResolvedPercentages resolved = validator.resolveForUpdate(
+                new BigDecimal("15.00"), null, new BigDecimal("10.00"), new BigDecimal("0.00"));
+        assertEquals(new BigDecimal("15.00"), resolved.upper());
+        assertEquals(new BigDecimal("0.00"), resolved.lower());
     }
 
     @Test

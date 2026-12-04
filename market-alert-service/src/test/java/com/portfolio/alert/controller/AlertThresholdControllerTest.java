@@ -194,6 +194,24 @@ class AlertThresholdControllerTest {
     }
 
     @Test
+    @DisplayName("REST PUT: /api/v1/alerts/thresholds/users/{userId}/stocks/{stockId} - 400 Bad Request when upper or lower is 0")
+    void updateThreshold_ZeroValues_ReturnsBadRequest() throws Exception {
+        UpdateThresholdRequest zeroUpper = new UpdateThresholdRequest(BigDecimal.ZERO, null);
+        mockMvc.perform(put("/api/v1/alerts/thresholds/users/user123@example.com/stocks/10")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(zeroUpper)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.validationErrors.upperThresholdPercent").exists());
+
+        UpdateThresholdRequest zeroLower = new UpdateThresholdRequest(null, BigDecimal.ZERO);
+        mockMvc.perform(put("/api/v1/alerts/thresholds/users/user123@example.com/stocks/10")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(zeroLower)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.validationErrors.lowerThresholdNonZero").exists());
+    }
+
+    @Test
     @DisplayName("REST GET: /api/v1/alerts/thresholds/users/{userId} - 200 OK with UserThresholdsResponse")
     void getThresholdsByUser_ReturnsOk() throws Exception {
         ThresholdResponse item = new ThresholdResponse(

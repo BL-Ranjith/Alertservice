@@ -112,9 +112,13 @@ class DtoAndEntityTest {
         assertEquals(10L, req.getStockId());
 
         UpdateThresholdRequest updateReq = new UpdateThresholdRequest();
+        assertTrue(updateReq.isLowerThresholdNonZero());
         updateReq.setUpperThresholdPercent(new BigDecimal("6.00"));
         updateReq.setLowerThresholdPercent(new BigDecimal("-4.00"));
         assertEquals(new BigDecimal("6.00"), updateReq.getUpperThresholdPercent());
+        assertTrue(updateReq.isLowerThresholdNonZero());
+        updateReq.setLowerThresholdPercent(BigDecimal.ZERO);
+        assertFalse(updateReq.isLowerThresholdNonZero());
 
         ErrorResponse err = new ErrorResponse();
         err.setStatus(500);
