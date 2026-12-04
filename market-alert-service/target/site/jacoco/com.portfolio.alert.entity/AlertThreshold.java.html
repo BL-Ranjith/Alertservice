@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AlertThreshold.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">market-alert-service</a> &gt; <a href="index.source.html" class="el_package">com.portfolio.alert.entity</a> &gt; <span class="el_source">AlertThreshold.java</span></div><h1>AlertThreshold.java</h1><pre class="source lang-java linenums">package com.portfolio.alert.entity;
+
+import jakarta.persistence.*;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+/**
+ * JPA Entity for US8 alert thresholds.
+ * Aligned with existing schemas:
+ * - users / holdings: user_id VARCHAR(150)
+ * - stocks / holdings: stock_id BIGINT, ticker_symbol VARCHAR(30)
+ */
+@Entity
+@Table(
+    name = &quot;alert_thresholds&quot;,
+    uniqueConstraints = {
+        @UniqueConstraint(name = &quot;uk_user_stock_threshold&quot;, columnNames = {&quot;user_id&quot;, &quot;stock_id&quot;})
+    },
+    indexes = {
+        @Index(name = &quot;idx_threshold_stock_id&quot;, columnList = &quot;stock_id&quot;),
+        @Index(name = &quot;idx_threshold_ticker&quot;, columnList = &quot;ticker_symbol&quot;)
+    }
+)
+public class AlertThreshold {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    /**
+     * Matches holdings.user_id (VARCHAR(150)) / users.email (VARCHAR(150)).
+     */
+    @Column(name = &quot;user_id&quot;, nullable = false, length = 150)
+    private String userId;
+
+    /**
+     * Matches holdings.stock_id (BIGINT) / stocks.id (BIGINT).
+     */
+    @Column(name = &quot;stock_id&quot;, nullable = false)
+    private Long stockId;
+
+    /**
+     * Matches stocks.ticker_symbol (VARCHAR(30)).
+     */
+    @Column(name = &quot;ticker_symbol&quot;, nullable = false, length = 30)
+    private String tickerSymbol;
+
+    /**
+     * Upper threshold percentage relative to stock price (0.00 = not set / disabled).
+     */
+<span class="fc" id="L51">    @Column(name = &quot;upper_threshold_percent&quot;, nullable = false, precision = 6, scale = 2)</span>
+    private BigDecimal upperThresholdPercent = new BigDecimal(&quot;0.00&quot;);
+
+    /**
+     * Lower threshold percentage relative to stock price (0.00 = not set / disabled).
+     */
+<span class="fc" id="L57">    @Column(name = &quot;lower_threshold_percent&quot;, nullable = false, precision = 6, scale = 2)</span>
+    private BigDecimal lowerThresholdPercent = new BigDecimal(&quot;0.00&quot;);
+
+    @Column(name = &quot;created_at&quot;, nullable = false, updatable = false)
+    private LocalDateTime createdAt;
+
+    @Column(name = &quot;updated_at&quot;, nullable = false)
+    private LocalDateTime updatedAt;
+
+<span class="fc" id="L66">    public AlertThreshold() {</span>
+<span class="fc" id="L67">    }</span>
+
+    public AlertThreshold(Long id, String userId, Long stockId, String tickerSymbol,
+                          BigDecimal upperThresholdPercent, BigDecimal lowerThresholdPercent,
+<span class="fc" id="L71">                          LocalDateTime createdAt, LocalDateTime updatedAt) {</span>
+<span class="fc" id="L72">        this.id = id;</span>
+<span class="fc" id="L73">        this.userId = userId;</span>
+<span class="fc" id="L74">        this.stockId = stockId;</span>
+<span class="fc" id="L75">        this.tickerSymbol = tickerSymbol;</span>
+<span class="fc" id="L76">        this.upperThresholdPercent = upperThresholdPercent;</span>
+<span class="fc" id="L77">        this.lowerThresholdPercent = lowerThresholdPercent;</span>
+<span class="fc" id="L78">        this.createdAt = createdAt;</span>
+<span class="fc" id="L79">        this.updatedAt = updatedAt;</span>
+<span class="fc" id="L80">    }</span>
+
+    @PrePersist
+    protected void onCreate() {
+<span class="fc" id="L84">        LocalDateTime now = LocalDateTime.now();</span>
+<span class="fc" id="L85">        this.createdAt = now;</span>
+<span class="fc" id="L86">        this.updatedAt = now;</span>
+<span class="fc" id="L87">    }</span>
+
+    @PreUpdate
+    protected void onUpdate() {
+<span class="nc" id="L91">        this.updatedAt = LocalDateTime.now();</span>
+<span class="nc" id="L92">    }</span>
+
+    public Long getId() {
+<span class="fc" id="L95">        return id;</span>
+    }
+
+    public void setId(Long id) {
+<span class="fc" id="L99">        this.id = id;</span>
+<span class="fc" id="L100">    }</span>
+
+    public String getUserId() {
+<span class="fc" id="L103">        return userId;</span>
+    }
+
+    public void setUserId(String userId) {
+<span class="fc" id="L107">        this.userId = userId;</span>
+<span class="fc" id="L108">    }</span>
+
+    public Long getStockId() {
+<span class="fc" id="L111">        return stockId;</span>
+    }
+
+    public void setStockId(Long stockId) {
+<span class="fc" id="L115">        this.stockId = stockId;</span>
+<span class="fc" id="L116">    }</span>
+
+    public String getTickerSymbol() {
+<span class="fc" id="L119">        return tickerSymbol;</span>
+    }
+
+    public void setTickerSymbol(String tickerSymbol) {
+<span class="fc" id="L123">        this.tickerSymbol = tickerSymbol;</span>
+<span class="fc" id="L124">    }</span>
+
+    public BigDecimal getUpperThresholdPercent() {
+<span class="fc" id="L127">        return upperThresholdPercent;</span>
+    }
+
+    public void setUpperThresholdPercent(BigDecimal upperThresholdPercent) {
+<span class="fc" id="L131">        this.upperThresholdPercent = upperThresholdPercent;</span>
+<span class="fc" id="L132">    }</span>
+
+    public BigDecimal getLowerThresholdPercent() {
+<span class="fc" id="L135">        return lowerThresholdPercent;</span>
+    }
+
+    public void setLowerThresholdPercent(BigDecimal lowerThresholdPercent) {
+<span class="fc" id="L139">        this.lowerThresholdPercent = lowerThresholdPercent;</span>
+<span class="fc" id="L140">    }</span>
+
+    public LocalDateTime getCreatedAt() {
+<span class="fc" id="L143">        return createdAt;</span>
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+<span class="fc" id="L147">        this.createdAt = createdAt;</span>
+<span class="fc" id="L148">    }</span>
+
+    public LocalDateTime getUpdatedAt() {
+<span class="fc" id="L151">        return updatedAt;</span>
+    }
+
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+<span class="fc" id="L155">        this.updatedAt = updatedAt;</span>
+<span class="fc" id="L156">    }</span>
+
+    @Override
+    public String toString() {
+<span class="fc" id="L160">        return &quot;AlertThreshold{&quot; +</span>
+                &quot;id=&quot; + id +
+                &quot;, userId='&quot; + userId + '\'' +
+                &quot;, stockId=&quot; + stockId +
+                &quot;, tickerSymbol='&quot; + tickerSymbol + '\'' +
+                &quot;, upperThresholdPercent=&quot; + upperThresholdPercent +
+                &quot;, lowerThresholdPercent=&quot; + lowerThresholdPercent +
+                &quot;, createdAt=&quot; + createdAt +
+                &quot;, updatedAt=&quot; + updatedAt +
+                '}';
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

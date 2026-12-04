@@ -1,0 +1,6 @@
+com\portfolio\alert\service\AlertThresholdServiceTest.class
+com\portfolio\alert\util\ThresholdHelperTest.class
+com\portfolio\alert\repository\AlertThresholdRepositoryTest.class
+com\portfolio\alert\validator\ThresholdValidatorTest.class
+com\portfolio\alert\controller\AlertThresholdControllerTest.class
+com\portfolio\alert\dto\DtoAndEntityTest.class

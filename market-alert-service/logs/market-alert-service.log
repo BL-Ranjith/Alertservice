@@ -1,0 +1,29 @@
+2026-12-04T10:36:33.725+05:30 INFO  [main] c.p.alert.AlertThresholdApplication      [SYSTEM|ANONYMOUS] : Starting AlertThresholdApplication using Java 21.0.11 with PID 29780 (C:\Real_Time_Portfolio_Alerts\market-alert-service\target\classes started by DELL in C:\Real_Time_Portfolio_Alerts\market-alert-service)
+2026-12-04T10:36:33.768+05:30 DEBUG [main] c.p.alert.AlertThresholdApplication      [SYSTEM|ANONYMOUS] : Running with Spring Boot v3.3.5, Spring v6.1.14
+2026-12-04T10:36:33.773+05:30 INFO  [main] c.p.alert.AlertThresholdApplication      [SYSTEM|ANONYMOUS] : No active profile set, falling back to 1 default profile: "default"
+2026-12-04T10:36:37.678+05:30 INFO  [main] .s.d.r.c.RepositoryConfigurationDelegate [SYSTEM|ANONYMOUS] : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-12-04T10:36:37.893+05:30 INFO  [main] .s.d.r.c.RepositoryConfigurationDelegate [SYSTEM|ANONYMOUS] : Finished Spring Data repository scanning in 189 ms. Found 1 JPA repository interface.
+2026-12-04T10:36:39.607+05:30 INFO  [main] o.s.b.w.embedded.tomcat.TomcatWebServer  [SYSTEM|ANONYMOUS] : Tomcat initialized with port 8081 (http)
+2026-12-04T10:36:39.654+05:30 INFO  [main] o.apache.catalina.core.StandardService   [SYSTEM|ANONYMOUS] : Starting service [Tomcat]
+2026-12-04T10:36:39.654+05:30 INFO  [main] o.apache.catalina.core.StandardEngine    [SYSTEM|ANONYMOUS] : Starting Servlet engine: [Apache Tomcat/10.1.31]
+2026-12-04T10:36:39.939+05:30 INFO  [main] o.a.c.c.C.[Tomcat].[localhost].[/]       [SYSTEM|ANONYMOUS] : Initializing Spring embedded WebApplicationContext
+2026-12-04T10:36:39.940+05:30 INFO  [main] w.s.c.ServletWebServerApplicationContext [SYSTEM|ANONYMOUS] : Root WebApplicationContext: initialization completed in 5899 ms
+2026-12-04T10:36:40.364+05:30 INFO  [main] o.hibernate.jpa.internal.util.LogHelper  [SYSTEM|ANONYMOUS] : HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-12-04T10:36:40.565+05:30 INFO  [main] org.hibernate.Version                    [SYSTEM|ANONYMOUS] : HHH000412: Hibernate ORM core version 6.5.3.Final
+2026-12-04T10:36:40.711+05:30 INFO  [main] o.h.c.internal.RegionFactoryInitiator    [SYSTEM|ANONYMOUS] : HHH000026: Second-level cache disabled
+2026-12-04T10:36:41.831+05:30 INFO  [main] o.s.o.j.p.SpringPersistenceUnitInfo      [SYSTEM|ANONYMOUS] : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-12-04T10:36:41.917+05:30 INFO  [main] com.zaxxer.hikari.HikariDataSource       [SYSTEM|ANONYMOUS] : HikariPool-1 - Starting...
+2026-12-04T10:36:42.468+05:30 INFO  [main] com.zaxxer.hikari.pool.HikariPool        [SYSTEM|ANONYMOUS] : HikariPool-1 - Added connection com.mysql.cj.jdbc.ConnectionImpl@745926c3
+2026-12-04T10:36:42.468+05:30 INFO  [main] com.zaxxer.hikari.HikariDataSource       [SYSTEM|ANONYMOUS] : HikariPool-1 - Start completed.
+2026-12-04T10:36:42.670+05:30 WARN  [main] org.hibernate.orm.deprecation            [SYSTEM|ANONYMOUS] : HHH90000025: MySQLDialect does not need to be specified explicitly using 'hibernate.dialect' (remove the property setting and it will be selected by default)
+2026-12-04T10:36:49.428+05:30 INFO  [main] o.h.e.t.j.p.i.JtaPlatformInitiator       [SYSTEM|ANONYMOUS] : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-12-04T10:36:49.601+05:30 INFO  [main] j.LocalContainerEntityManagerFactoryBean [SYSTEM|ANONYMOUS] : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-12-04T10:36:52.091+05:30 INFO  [main] o.s.b.w.embedded.tomcat.TomcatWebServer  [SYSTEM|ANONYMOUS] : Tomcat started on port 8081 (http) with context path '/'
+2026-12-04T10:36:52.107+05:30 INFO  [main] c.p.alert.AlertThresholdApplication      [SYSTEM|ANONYMOUS] : Started AlertThresholdApplication in 22.817 seconds (process running for 26.154)
+2026-12-04T10:37:08.015+05:30 INFO  [http-nio-0.0.0.0-8081-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       [SYSTEM|ANONYMOUS] : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-12-04T10:37:08.015+05:30 INFO  [http-nio-0.0.0.0-8081-exec-1] o.s.web.servlet.DispatcherServlet        [SYSTEM|ANONYMOUS] : Initializing Servlet 'dispatcherServlet'
+2026-12-04T10:37:08.015+05:30 INFO  [http-nio-0.0.0.0-8081-exec-1] o.s.web.servlet.DispatcherServlet        [SYSTEM|ANONYMOUS] : Completed initialization in 0 ms
+2026-12-04T10:37:08.323+05:30 INFO  [http-nio-0.0.0.0-8081-exec-1] c.p.a.c.AlertThresholdController         [7754610d-7996-4d72-949d-6062749bcc24|bridgelabz.com] : Incoming REST POST [/api/v1/alerts/thresholds] from IP=0:0:0:0:0:0:0:1 - payload: userId=bridgelabz.com, stockId=1, ticker=RELIANCE, upper=null, lower=0
+2026-12-04T10:37:08.340+05:30 DEBUG [http-nio-0.0.0.0-8081-exec-1] c.p.a.service.AlertThresholdServiceImpl  [7754610d-7996-4d72-949d-6062749bcc24|bridgelabz.com] : Executing setThreshold: userId='bridgelabz.com', stockId=1, ticker='RELIANCE'
+2026-12-04T10:37:08.340+05:30 WARN  [http-nio-0.0.0.0-8081-exec-1] c.p.alert.validator.ThresholdValidator   [7754610d-7996-4d72-949d-6062749bcc24|bridgelabz.com] : Validation failed: both upper and lower thresholds resolved to 0.00 on create
+2026-12-04T10:37:08.348+05:30 WARN  [http-nio-0.0.0.0-8081-exec-1] c.p.a.exception.GlobalExceptionHandler   [7754610d-7996-4d72-949d-6062749bcc24|bridgelabz.com] : Client 400 Bad Request at [/api/v1/alerts/thresholds] - At least one non-zero threshold (upper or lower) must be set.

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ThresholdMapper.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">market-alert-service</a> &gt; <a href="index.source.html" class="el_package">com.portfolio.alert.mapper</a> &gt; <span class="el_source">ThresholdMapper.java</span></div><h1>ThresholdMapper.java</h1><pre class="source lang-java linenums">package com.portfolio.alert.mapper;
+
+import com.portfolio.alert.dto.CreateThresholdRequest;
+import com.portfolio.alert.dto.ThresholdResponse;
+import com.portfolio.alert.entity.AlertThreshold;
+import com.portfolio.alert.util.ThresholdHelper;
+import org.springframework.stereotype.Component;
+
+import java.math.BigDecimal;
+
+/**
+ * Dedicated mapper component for converting between Entities and DTOs.
+ */
+@Component
+<span class="fc" id="L15">public class ThresholdMapper {</span>
+
+    public AlertThreshold toEntity(CreateThresholdRequest request, BigDecimal upper, BigDecimal lower) {
+<span class="fc" id="L18">        AlertThreshold entity = new AlertThreshold();</span>
+<span class="fc" id="L19">        entity.setUserId(ThresholdHelper.normalizeUserId(request.getUserId()));</span>
+<span class="fc" id="L20">        entity.setStockId(request.getStockId());</span>
+<span class="fc" id="L21">        entity.setTickerSymbol(ThresholdHelper.normalizeTickerSymbol(request.getTickerSymbol()));</span>
+<span class="fc" id="L22">        entity.setUpperThresholdPercent(upper);</span>
+<span class="fc" id="L23">        entity.setLowerThresholdPercent(lower);</span>
+<span class="fc" id="L24">        return entity;</span>
+    }
+
+    public void updateEntity(AlertThreshold entity, BigDecimal upper, BigDecimal lower) {
+<span class="fc" id="L28">        entity.setUpperThresholdPercent(upper);</span>
+<span class="fc" id="L29">        entity.setLowerThresholdPercent(lower);</span>
+<span class="fc" id="L30">    }</span>
+
+    public ThresholdResponse toResponse(AlertThreshold entity, String message) {
+<span class="pc bpc" id="L33" title="1 of 2 branches missed.">        boolean upperEnabled = entity.getUpperThresholdPercent() != null</span>
+<span class="fc bfc" id="L34" title="All 2 branches covered.">                &amp;&amp; entity.getUpperThresholdPercent().compareTo(BigDecimal.ZERO) &gt; 0;</span>
+<span class="pc bpc" id="L35" title="1 of 2 branches missed.">        boolean lowerEnabled = entity.getLowerThresholdPercent() != null</span>
+<span class="fc bfc" id="L36" title="All 2 branches covered.">                &amp;&amp; entity.getLowerThresholdPercent().compareTo(BigDecimal.ZERO) &lt; 0;</span>
+
+<span class="fc" id="L38">        return new ThresholdResponse(</span>
+                message,
+<span class="fc" id="L40">                entity.getId(),</span>
+<span class="fc" id="L41">                entity.getUserId(),</span>
+<span class="fc" id="L42">                entity.getStockId(),</span>
+<span class="fc" id="L43">                entity.getTickerSymbol(),</span>
+<span class="fc" id="L44">                entity.getUpperThresholdPercent(),</span>
+<span class="fc" id="L45">                entity.getLowerThresholdPercent(),</span>
+                upperEnabled,
+                lowerEnabled,
+<span class="fc" id="L48">                entity.getCreatedAt(),</span>
+<span class="fc" id="L49">                entity.getUpdatedAt()</span>
+        );
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>
