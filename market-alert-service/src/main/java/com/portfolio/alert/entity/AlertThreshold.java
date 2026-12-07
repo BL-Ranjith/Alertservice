@@ -57,6 +57,13 @@ public class AlertThreshold {
     @Column(name = "lower_threshold_percent", nullable = false, precision = 6, scale = 2)
     private BigDecimal lowerThresholdPercent = new BigDecimal("0.00");
 
+    /**
+     * Threshold status (`ACTIVE` when created; frontend can switch to `INACTIVE` or back to `ACTIVE`).
+     */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false, length = 20)
+    private ThresholdStatus status = ThresholdStatus.ACTIVE;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -69,12 +76,20 @@ public class AlertThreshold {
     public AlertThreshold(Long id, String userId, Long stockId, String tickerSymbol,
                           BigDecimal upperThresholdPercent, BigDecimal lowerThresholdPercent,
                           LocalDateTime createdAt, LocalDateTime updatedAt) {
+        this(id, userId, stockId, tickerSymbol, upperThresholdPercent, lowerThresholdPercent,
+                ThresholdStatus.ACTIVE, createdAt, updatedAt);
+    }
+
+    public AlertThreshold(Long id, String userId, Long stockId, String tickerSymbol,
+                          BigDecimal upperThresholdPercent, BigDecimal lowerThresholdPercent,
+                          ThresholdStatus status, LocalDateTime createdAt, LocalDateTime updatedAt) {
         this.id = id;
         this.userId = userId;
         this.stockId = stockId;
         this.tickerSymbol = tickerSymbol;
         this.upperThresholdPercent = upperThresholdPercent;
         this.lowerThresholdPercent = lowerThresholdPercent;
+        this.status = status != null ? status : ThresholdStatus.ACTIVE;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
     }
@@ -84,6 +99,9 @@ public class AlertThreshold {
         LocalDateTime now = LocalDateTime.now();
         this.createdAt = now;
         this.updatedAt = now;
+        if (this.status == null) {
+            this.status = ThresholdStatus.ACTIVE;
+        }
     }
 
     @PreUpdate
@@ -139,6 +157,14 @@ public class AlertThreshold {
         this.lowerThresholdPercent = lowerThresholdPercent;
     }
 
+    public ThresholdStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(ThresholdStatus status) {
+        this.status = status;
+    }
+
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
@@ -164,6 +190,7 @@ public class AlertThreshold {
                 ", tickerSymbol='" + tickerSymbol + '\'' +
                 ", upperThresholdPercent=" + upperThresholdPercent +
                 ", lowerThresholdPercent=" + lowerThresholdPercent +
+                ", status=" + status +
                 ", createdAt=" + createdAt +
                 ", updatedAt=" + updatedAt +
                 '}';

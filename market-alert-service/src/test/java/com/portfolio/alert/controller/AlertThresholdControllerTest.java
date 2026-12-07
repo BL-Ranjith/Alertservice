@@ -2,6 +2,7 @@ package com.portfolio.alert.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.portfolio.alert.dto.*;
+import com.portfolio.alert.entity.ThresholdStatus;
 import com.portfolio.alert.exception.DuplicateThresholdException;
 import com.portfolio.alert.exception.GlobalExceptionHandler;
 import com.portfolio.alert.exception.ResourceNotFoundException;
@@ -43,7 +44,6 @@ class AlertThresholdControllerTest {
     void setThreshold_ReturnsCreated() throws Exception {
         CreateThresholdRequest request = new CreateThresholdRequest(
                 "user123@example.com",
-                10L,
                 "TCS",
                 new BigDecimal("10.00"),
                 null
@@ -76,6 +76,7 @@ class AlertThresholdControllerTest {
                 .andExpect(jsonPath("$.tickerSymbol").value("TCS"))
                 .andExpect(jsonPath("$.upperThresholdPercent").value(10.00))
                 .andExpect(jsonPath("$.lowerThresholdPercent").value(0.00))
+                .andExpect(jsonPath("$.status").value("ACTIVE"))
                 .andExpect(jsonPath("$.upperAlertEnabled").value(true))
                 .andExpect(jsonPath("$.lowerAlertEnabled").value(false));
     }
@@ -85,7 +86,6 @@ class AlertThresholdControllerTest {
     void setThreshold_UnsignedLower_ReturnsCreated() throws Exception {
         CreateThresholdRequest request = new CreateThresholdRequest(
                 "user123@example.com",
-                10L,
                 "TCS",
                 new BigDecimal("10"),
                 new BigDecimal("10")
@@ -122,7 +122,6 @@ class AlertThresholdControllerTest {
     void setThreshold_InvalidPayload_ReturnsBadRequest() throws Exception {
         CreateThresholdRequest request = new CreateThresholdRequest(
                 "user123@example.com",
-                10L,
                 "TCS",
                 new BigDecimal("-1.50"),
                 new BigDecimal("150.00")
@@ -141,7 +140,6 @@ class AlertThresholdControllerTest {
     void setThreshold_Duplicate_ReturnsConflict() throws Exception {
         CreateThresholdRequest request = new CreateThresholdRequest(
                 "user123@example.com",
-                10L,
                 "TCS",
                 new BigDecimal("4.50"),
                 new BigDecimal("-2.50")
@@ -209,6 +207,34 @@ class AlertThresholdControllerTest {
                         .content(objectMapper.writeValueAsString(zeroLower)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.validationErrors.lowerThresholdNonZero").exists());
+    }
+
+    @Test
+    @DisplayName("REST PUT: /api/v1/alerts/thresholds/users/{userId}/stocks/{stockId} - toggles ACTIVE/INACTIVE and rejects invalid status")
+    void updateThreshold_StatusOnly_OkAndBadRequest() throws Exception {
+        ThresholdResponse inactiveResponse = new ThresholdResponse(
+                "Threshold updated successfully for ticker 'TCS' (stockId=10, status=INACTIVE).",
+                1L, "user123@example.com", 10L, "TCS",
+                new BigDecimal("15.00"), new BigDecimal("-10.00"),
+                ThresholdStatus.INACTIVE, false, false,
+                LocalDateTime.now(), LocalDateTime.now()
+        );
+
+        when(thresholdService.updateThreshold(eq("user123@example.com"), eq(10L), any(UpdateThresholdRequest.class)))
+                .thenReturn(inactiveResponse);
+
+        mockMvc.perform(put("/api/v1/alerts/thresholds/users/user123@example.com/stocks/10")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"Inactive\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("INACTIVE"))
+                .andExpect(jsonPath("$.upperAlertEnabled").value(false))
+                .andExpect(jsonPath("$.lowerAlertEnabled").value(false));
+
+        mockMvc.perform(put("/api/v1/alerts/thresholds/users/user123@example.com/stocks/10")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"INVALID_STATUS\"}"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

@@ -1,8 +1,11 @@
 package com.portfolio.alert.service;
 
+import com.portfolio.alert.client.PortfolioServiceClient;
 import com.portfolio.alert.dto.*;
 import com.portfolio.alert.entity.AlertThreshold;
+import com.portfolio.alert.entity.ThresholdStatus;
 import com.portfolio.alert.exception.DuplicateThresholdException;
+import com.portfolio.alert.exception.InvalidThresholdException;
 import com.portfolio.alert.exception.ResourceNotFoundException;
 import com.portfolio.alert.mapper.ThresholdMapper;
 import com.portfolio.alert.repository.AlertThresholdRepository;
@@ -32,41 +35,55 @@ public class AlertThresholdServiceImpl implements AlertThresholdService {
     private final AlertThresholdRepository thresholdRepository;
     private final ThresholdValidator thresholdValidator;
     private final ThresholdMapper thresholdMapper;
+    private final PortfolioServiceClient portfolioServiceClient;
 
     public AlertThresholdServiceImpl(AlertThresholdRepository thresholdRepository,
                                      ThresholdValidator thresholdValidator,
-                                     ThresholdMapper thresholdMapper) {
+                                     ThresholdMapper thresholdMapper,
+                                     PortfolioServiceClient portfolioServiceClient) {
         this.thresholdRepository = thresholdRepository;
         this.thresholdValidator = thresholdValidator;
         this.thresholdMapper = thresholdMapper;
+        this.portfolioServiceClient = portfolioServiceClient;
     }
 
     @Override
     public ThresholdResponse setThreshold(CreateThresholdRequest request) {
         String normalizedTicker = ThresholdHelper.normalizeTickerSymbol(request.getTickerSymbol());
         String userId = ThresholdHelper.normalizeUserId(request.getUserId());
-        Long stockId = request.getStockId();
 
-        logger.debug("Executing setThreshold: userId='{}', stockId={}, ticker='{}'",
-                userId, stockId, normalizedTicker);
+        logger.debug("Executing setThreshold: userId='{}', ticker='{}'", userId, normalizedTicker);
 
         ThresholdValidator.ResolvedPercentages resolved = thresholdValidator.resolveForCreate(
                 request.getUpperThresholdPercent(),
                 request.getLowerThresholdPercent()
         );
 
+        if (thresholdRepository.existsByUserIdAndTickerSymbol(userId, normalizedTicker)) {
+            logger.warn("SetThreshold rejected - duplicate configuration exists: userId='{}', ticker='{}'",
+                    userId, normalizedTicker);
+            throw new DuplicateThresholdException(
+                    "Threshold already exists for user '" + userId + "' and ticker '" + normalizedTicker + "'. Use PUT API to update.");
+        }
+
+        PortfolioServiceClient.StockInfo stockInfo = portfolioServiceClient.resolveRequiredStockByTicker(normalizedTicker);
+        Long stockId = stockInfo.id();
+        String canonicalTicker = stockInfo.tickerSymbol();
+
         if (thresholdRepository.existsByUserIdAndStockId(userId, stockId)) {
             logger.warn("SetThreshold rejected - duplicate configuration exists: userId='{}', stockId={}, ticker='{}'",
-                    userId, stockId, normalizedTicker);
+                    userId, stockId, canonicalTicker);
             throw new DuplicateThresholdException(
                     "Threshold already exists for user '" + userId + "' and stockId '" + stockId + "'. Use PUT API to update.");
         }
 
-        AlertThreshold entity = thresholdMapper.toEntity(request, resolved.upper(), resolved.lower());
+        AlertThreshold entity = thresholdMapper.toEntity(
+                request, stockId, canonicalTicker, resolved.upper(), resolved.lower());
         AlertThreshold saved = thresholdRepository.save(entity);
 
-        auditLogger.info("ACTION=CREATE_THRESHOLD | STATUS=SUCCESS | userId='{}' | stockId={} | ticker='{}' | upper={}% | lower={}% | thresholdId={}",
-                userId, stockId, normalizedTicker, saved.getUpperThresholdPercent(), saved.getLowerThresholdPercent(), saved.getId());
+        auditLogger.info("ACTION=CREATE_THRESHOLD | STATUS=SUCCESS | userId='{}' | stockId={} | ticker='{}' | thresholdStatus={} | upper={}% | lower={}% | thresholdId={}",
+                userId, stockId, canonicalTicker, saved.getStatus(),
+                saved.getUpperThresholdPercent(), saved.getLowerThresholdPercent(), saved.getId());
 
         String msg = buildStatusMessage("created", saved);
         return thresholdMapper.toResponse(saved, msg);
@@ -85,21 +102,36 @@ public class AlertThresholdServiceImpl implements AlertThresholdService {
                     return new ResourceNotFoundException("No threshold found for user '" + normalizedUser + "' and stockId '" + stockId + "'");
                 });
 
-        ThresholdValidator.ResolvedPercentages resolved = thresholdValidator.resolveForUpdate(
-                request.getUpperThresholdPercent(),
-                request.getLowerThresholdPercent(),
-                existing.getUpperThresholdPercent(),
-                existing.getLowerThresholdPercent()
-        );
+        if (request.getUpperThresholdPercent() == null
+                && request.getLowerThresholdPercent() == null
+                && request.getStatus() == null) {
+            logger.warn("Validation failed: upperThresholdPercent, lowerThresholdPercent, and status are all null on update");
+            throw new InvalidThresholdException(
+                    "At least one of upperThresholdPercent, lowerThresholdPercent, or status must be provided.");
+        }
 
         BigDecimal oldUpper = existing.getUpperThresholdPercent();
         BigDecimal oldLower = existing.getLowerThresholdPercent();
+        ThresholdStatus oldStatus = existing.getStatus();
 
-        thresholdMapper.updateEntity(existing, resolved.upper(), resolved.lower());
+        if (request.getUpperThresholdPercent() != null || request.getLowerThresholdPercent() != null) {
+            ThresholdValidator.ResolvedPercentages resolved = thresholdValidator.resolveForUpdate(
+                    request.getUpperThresholdPercent(),
+                    request.getLowerThresholdPercent(),
+                    oldUpper,
+                    oldLower
+            );
+            thresholdMapper.updateEntity(existing, resolved.upper(), resolved.lower());
+        }
+
+        if (request.getStatus() != null) {
+            thresholdMapper.updateStatus(existing, request.getStatus());
+        }
+
         AlertThreshold updated = thresholdRepository.save(existing);
 
-        auditLogger.info("ACTION=UPDATE_THRESHOLD | STATUS=SUCCESS | userId='{}' | stockId={} | ticker='{}' | oldUpper={}% | oldLower={}% | newUpper={}% | newLower={}% | thresholdId={}",
-                normalizedUser, stockId, updated.getTickerSymbol(), oldUpper, oldLower,
+        auditLogger.info("ACTION=UPDATE_THRESHOLD | STATUS=SUCCESS | userId='{}' | stockId={} | ticker='{}' | oldStatus={} | newStatus={} | oldUpper={}% | oldLower={}% | newUpper={}% | newLower={}% | thresholdId={}",
+                normalizedUser, stockId, updated.getTickerSymbol(), oldStatus, updated.getStatus(), oldUpper, oldLower,
                 updated.getUpperThresholdPercent(), updated.getLowerThresholdPercent(), updated.getId());
 
         String msg = buildStatusMessage("updated", updated);
@@ -177,15 +209,20 @@ public class AlertThresholdServiceImpl implements AlertThresholdService {
     }
 
     private String buildStatusMessage(String action, AlertThreshold entity) {
+        ThresholdStatus effectiveStatus = entity.getStatus() != null
+                ? entity.getStatus()
+                : ThresholdStatus.ACTIVE;
+        boolean isActive = effectiveStatus == ThresholdStatus.ACTIVE;
+
         String upperStatus = entity.getUpperThresholdPercent().compareTo(BigDecimal.ZERO) > 0
-                ? "+" + entity.getUpperThresholdPercent() + "% (alert enabled)"
+                ? "+" + entity.getUpperThresholdPercent() + (isActive ? "% (alert enabled)" : "% (paused - status INACTIVE)")
                 : "0.00% (not set - no alert)";
         String lowerStatus = entity.getLowerThresholdPercent().compareTo(BigDecimal.ZERO) < 0
-                ? entity.getLowerThresholdPercent() + "% (alert enabled)"
+                ? entity.getLowerThresholdPercent() + (isActive ? "% (alert enabled)" : "% (paused - status INACTIVE)")
                 : "0.00% (not set - no alert)";
 
         return String.format(
-                "Threshold %s successfully for ticker '%s' (stockId=%d): upper=%s, lower=%s.",
-                action, entity.getTickerSymbol(), entity.getStockId(), upperStatus, lowerStatus);
+                "Threshold %s successfully for ticker '%s' (stockId=%d, status=%s): upper=%s, lower=%s.",
+                action, entity.getTickerSymbol(), entity.getStockId(), effectiveStatus, upperStatus, lowerStatus);
     }
 }

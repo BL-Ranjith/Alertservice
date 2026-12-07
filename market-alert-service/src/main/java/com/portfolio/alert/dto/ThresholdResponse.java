@@ -1,5 +1,7 @@
 package com.portfolio.alert.dto;
 
+import com.portfolio.alert.entity.ThresholdStatus;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
@@ -11,6 +13,7 @@ public class ThresholdResponse {
     private String tickerSymbol;
     private BigDecimal upperThresholdPercent;
     private BigDecimal lowerThresholdPercent;
+    private ThresholdStatus status;
     private boolean upperAlertEnabled;
     private boolean lowerAlertEnabled;
     private LocalDateTime createdAt;
@@ -23,6 +26,14 @@ public class ThresholdResponse {
                              BigDecimal upperThresholdPercent, BigDecimal lowerThresholdPercent,
                              boolean upperAlertEnabled, boolean lowerAlertEnabled,
                              LocalDateTime createdAt, LocalDateTime updatedAt) {
+        this(message, id, userId, stockId, tickerSymbol, upperThresholdPercent, lowerThresholdPercent,
+                ThresholdStatus.ACTIVE, upperAlertEnabled, lowerAlertEnabled, createdAt, updatedAt);
+    }
+
+    public ThresholdResponse(String message, Long id, String userId, Long stockId, String tickerSymbol,
+                             BigDecimal upperThresholdPercent, BigDecimal lowerThresholdPercent,
+                             ThresholdStatus status, boolean upperAlertEnabled, boolean lowerAlertEnabled,
+                             LocalDateTime createdAt, LocalDateTime updatedAt) {
         this.message = message;
         this.id = id;
         this.userId = userId;
@@ -30,6 +41,7 @@ public class ThresholdResponse {
         this.tickerSymbol = tickerSymbol;
         this.upperThresholdPercent = upperThresholdPercent;
         this.lowerThresholdPercent = lowerThresholdPercent;
+        this.status = status;
         this.upperAlertEnabled = upperAlertEnabled;
         this.lowerAlertEnabled = lowerAlertEnabled;
         this.createdAt = createdAt;
@@ -90,6 +102,14 @@ public class ThresholdResponse {
 
     public void setLowerThresholdPercent(BigDecimal lowerThresholdPercent) {
         this.lowerThresholdPercent = lowerThresholdPercent;
+    }
+
+    public ThresholdStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(ThresholdStatus status) {
+        this.status = status;
     }
 
     public boolean isUpperAlertEnabled() {

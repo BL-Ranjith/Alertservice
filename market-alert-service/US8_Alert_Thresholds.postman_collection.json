@@ -12,7 +12,7 @@
         "header": [{ "key": "Content-Type", "value": "application/json" }],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"userId\": \"user101@example.com\",\n  \"stockId\": 1,\n  \"tickerSymbol\": \"RELIANCE\",\n  \"upperThresholdPercent\": 10.00,\n  \"lowerThresholdPercent\": 10.00\n}"
+          "raw": "{\n  \"userId\": \"tharun@gmail.com\",\n  \"tickerSymbol\": \"RELIANCE\",\n  \"upperThresholdPercent\": 10.00,\n  \"lowerThresholdPercent\": -10.00\n}"
         },
         "url": {
           "raw": "http://localhost:8081/api/v1/alerts/thresholds",
@@ -30,7 +30,7 @@
         "header": [{ "key": "Content-Type", "value": "application/json" }],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"userId\": \"user101@example.com\",\n  \"stockId\": 2,\n  \"tickerSymbol\": \"TCS\",\n  \"upperThresholdPercent\": 12.00\n}"
+          "raw": "{\n  \"userId\": \"tharun@gmail.com\",\n  \"tickerSymbol\": \"TCS\",\n  \"upperThresholdPercent\": 12.00\n}"
         },
         "url": {
           "raw": "http://localhost:8081/api/v1/alerts/thresholds",
@@ -48,7 +48,7 @@
         "header": [{ "key": "Content-Type", "value": "application/json" }],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"userId\": \"user101@example.com\",\n  \"stockId\": 3,\n  \"tickerSymbol\": \"INFY\",\n  \"lowerThresholdPercent\": 10.00\n}"
+          "raw": "{\n  \"userId\": \"tharun@gmail.com\",\n  \"tickerSymbol\": \"INFY\",\n  \"lowerThresholdPercent\": -10.00\n}"
         },
         "url": {
           "raw": "http://localhost:8081/api/v1/alerts/thresholds",
@@ -85,6 +85,24 @@
         "body": {
           "mode": "raw",
           "raw": "{\n  \"lowerThresholdPercent\": 5.00\n}"
+        },
+        "url": {
+          "raw": "http://localhost:8081/api/v1/alerts/thresholds/users/user101@example.com/stocks/1",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8081",
+          "path": ["api", "v1", "alerts", "thresholds", "users", "user101@example.com", "stocks", "1"]
+        }
+      }
+    },
+    {
+      "name": "2c. Change Threshold Status (ACTIVE or INACTIVE) (PUT)",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"INACTIVE\"\n}"
         },
         "url": {
           "raw": "http://localhost:8081/api/v1/alerts/thresholds/users/user101@example.com/stocks/1",

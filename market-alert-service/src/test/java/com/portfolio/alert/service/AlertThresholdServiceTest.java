@@ -1,7 +1,10 @@
 package com.portfolio.alert.service;
 
+import com.portfolio.alert.client.PortfolioServiceClient;
+import com.portfolio.alert.client.PortfolioServiceClient.StockInfo;
 import com.portfolio.alert.dto.*;
 import com.portfolio.alert.entity.AlertThreshold;
+import com.portfolio.alert.entity.ThresholdStatus;
 import com.portfolio.alert.exception.DuplicateThresholdException;
 import com.portfolio.alert.exception.InvalidThresholdException;
 import com.portfolio.alert.exception.ResourceNotFoundException;
@@ -32,6 +35,9 @@ class AlertThresholdServiceTest {
     @Mock
     private AlertThresholdRepository thresholdRepository;
 
+    @Mock
+    private PortfolioServiceClient portfolioServiceClient;
+
     @Spy
     private ThresholdValidator thresholdValidator = new ThresholdValidator();
 
@@ -41,14 +47,18 @@ class AlertThresholdServiceTest {
     private AlertThresholdServiceImpl thresholdService;
 
     private AlertThreshold sampleThreshold;
+    private StockInfo relianceStock;
 
     @BeforeEach
     void setUp() {
         thresholdService = new AlertThresholdServiceImpl(
                 thresholdRepository,
                 thresholdValidator,
-                thresholdMapper
+                thresholdMapper,
+                portfolioServiceClient
         );
+
+        relianceStock = new StockInfo(10L, "RELIANCE", "Reliance Industries Ltd", "NSE", "Energy");
 
         sampleThreshold = new AlertThreshold(
                 1L,
@@ -63,16 +73,17 @@ class AlertThresholdServiceTest {
     }
 
     @Test
-    @DisplayName("US8: Successfully set both thresholds with both alert flags enabled")
+    @DisplayName("US8: Successfully set both thresholds with both alert flags enabled and stockId fetched from portfolio-service")
     void setThreshold_BothProvided_Success() {
         CreateThresholdRequest request = new CreateThresholdRequest(
                 "user123@example.com",
-                10L,
                 "reliance",
                 new BigDecimal("10.00"),
                 new BigDecimal("-5.00")
         );
 
+        when(thresholdRepository.existsByUserIdAndTickerSymbol("user123@example.com", "RELIANCE")).thenReturn(false);
+        when(portfolioServiceClient.resolveRequiredStockByTicker("RELIANCE")).thenReturn(relianceStock);
         when(thresholdRepository.existsByUserIdAndStockId("user123@example.com", 10L)).thenReturn(false);
         when(thresholdRepository.save(any(AlertThreshold.class))).thenReturn(sampleThreshold);
 
@@ -87,6 +98,7 @@ class AlertThresholdServiceTest {
         assertEquals("RELIANCE", response.getTickerSymbol());
         assertEquals(new BigDecimal("10.00"), response.getUpperThresholdPercent());
         assertEquals(new BigDecimal("-5.00"), response.getLowerThresholdPercent());
+        assertEquals(ThresholdStatus.ACTIVE, response.getStatus());
         assertTrue(response.isUpperAlertEnabled());
         assertTrue(response.isLowerAlertEnabled());
 
@@ -98,12 +110,13 @@ class AlertThresholdServiceTest {
     void setThreshold_OnlyUpper_DefaultsLowerZero() {
         CreateThresholdRequest request = new CreateThresholdRequest(
                 "user123@example.com",
-                10L,
                 "RELIANCE",
                 new BigDecimal("10.00"),
                 null
         );
 
+        when(thresholdRepository.existsByUserIdAndTickerSymbol("user123@example.com", "RELIANCE")).thenReturn(false);
+        when(portfolioServiceClient.resolveRequiredStockByTicker("RELIANCE")).thenReturn(relianceStock);
         when(thresholdRepository.existsByUserIdAndStockId("user123@example.com", 10L)).thenReturn(false);
         when(thresholdRepository.save(any(AlertThreshold.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -122,12 +135,13 @@ class AlertThresholdServiceTest {
     void setThreshold_OnlyLower_DefaultsUpperZero() {
         CreateThresholdRequest request = new CreateThresholdRequest(
                 "user123@example.com",
-                10L,
                 "RELIANCE",
                 null,
                 new BigDecimal("8.00")
         );
 
+        when(thresholdRepository.existsByUserIdAndTickerSymbol("user123@example.com", "RELIANCE")).thenReturn(false);
+        when(portfolioServiceClient.resolveRequiredStockByTicker("RELIANCE")).thenReturn(relianceStock);
         when(thresholdRepository.existsByUserIdAndStockId("user123@example.com", 10L)).thenReturn(false);
         when(thresholdRepository.save(any(AlertThreshold.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -145,11 +159,11 @@ class AlertThresholdServiceTest {
     @DisplayName("US8: POST with neither upper nor lower (both null or both 0.00) rejects save")
     void setThreshold_NeitherSet_ThrowsException() {
         CreateThresholdRequest bothNull = new CreateThresholdRequest(
-                "user123@example.com", 10L, "RELIANCE", null, null);
+                "user123@example.com", "RELIANCE", null, null);
         assertThrows(InvalidThresholdException.class, () -> thresholdService.setThreshold(bothNull));
 
         CreateThresholdRequest bothZero = new CreateThresholdRequest(
-                "user123@example.com", 10L, "RELIANCE", BigDecimal.ZERO, BigDecimal.ZERO);
+                "user123@example.com", "RELIANCE", BigDecimal.ZERO, BigDecimal.ZERO);
         assertThrows(InvalidThresholdException.class, () -> thresholdService.setThreshold(bothZero));
 
         verify(thresholdRepository, never()).save(any());
@@ -160,13 +174,12 @@ class AlertThresholdServiceTest {
     void setThreshold_Duplicate_ThrowsException() {
         CreateThresholdRequest request = new CreateThresholdRequest(
                 "user123@example.com",
-                10L,
                 "RELIANCE",
                 new BigDecimal("5.00"),
                 new BigDecimal("-3.00")
         );
 
-        when(thresholdRepository.existsByUserIdAndStockId("user123@example.com", 10L)).thenReturn(true);
+        when(thresholdRepository.existsByUserIdAndTickerSymbol("user123@example.com", "RELIANCE")).thenReturn(true);
 
         assertThrows(DuplicateThresholdException.class, () -> thresholdService.setThreshold(request));
         verify(thresholdRepository, never()).save(any());
@@ -234,9 +247,9 @@ class AlertThresholdServiceTest {
     }
 
     @Test
-    @DisplayName("US8: PUT with both null throws InvalidThresholdException")
-    void updateThreshold_BothNull_ThrowsException() {
-        UpdateThresholdRequest updateRequest = new UpdateThresholdRequest(null, null);
+    @DisplayName("US8: PUT with upper, lower, and status all null throws InvalidThresholdException")
+    void updateThreshold_AllNull_ThrowsException() {
+        UpdateThresholdRequest updateRequest = new UpdateThresholdRequest(null, null, null);
 
         when(thresholdRepository.findByUserIdAndStockId("user123@example.com", 10L))
                 .thenReturn(Optional.of(sampleThreshold));
@@ -244,6 +257,32 @@ class AlertThresholdServiceTest {
         assertThrows(InvalidThresholdException.class,
                 () -> thresholdService.updateThreshold("user123@example.com", 10L, updateRequest));
         verify(thresholdRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("US8: PUT updating status to INACTIVE pauses alerts and back to ACTIVE re-enables them")
+    void updateThreshold_StatusToggle_Success() {
+        when(thresholdRepository.findByUserIdAndStockId("user123@example.com", 10L))
+                .thenReturn(Optional.of(sampleThreshold));
+        when(thresholdRepository.save(any(AlertThreshold.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ThresholdResponse inactive = thresholdService.updateThreshold(
+                "user123@example.com", 10L, new UpdateThresholdRequest(null, null, ThresholdStatus.INACTIVE));
+
+        assertEquals(ThresholdStatus.INACTIVE, inactive.getStatus());
+        assertFalse(inactive.isUpperAlertEnabled());
+        assertFalse(inactive.isLowerAlertEnabled());
+        assertEquals(new BigDecimal("10.00"), inactive.getUpperThresholdPercent());
+        assertEquals(new BigDecimal("-5.00"), inactive.getLowerThresholdPercent());
+        assertTrue(inactive.getMessage().contains("status=INACTIVE"));
+
+        ThresholdResponse active = thresholdService.updateThreshold(
+                "user123@example.com", 10L, new UpdateThresholdRequest(null, null, ThresholdStatus.ACTIVE));
+
+        assertEquals(ThresholdStatus.ACTIVE, active.getStatus());
+        assertTrue(active.isUpperAlertEnabled());
+        assertTrue(active.isLowerAlertEnabled());
+        assertTrue(active.getMessage().contains("status=ACTIVE"));
     }
 
     @Test

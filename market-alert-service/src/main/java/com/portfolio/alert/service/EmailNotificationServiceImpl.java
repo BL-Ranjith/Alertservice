@@ -1,0 +1,80 @@
+package com.portfolio.alert.service;
+
+import com.portfolio.alert.dto.ThresholdAlertEvent;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.stereotype.Service;
+
+/**
+ * Dispatches alert emails via Spring JavaMailSender when RabbitMQ delivers a threshold breach event.
+ */
+@Service
+public class EmailNotificationServiceImpl implements EmailNotificationService {
+
+    private static final Logger logger = LoggerFactory.getLogger(EmailNotificationServiceImpl.class);
+    private static final Logger auditLogger = LoggerFactory.getLogger("AUDIT_LOGGER");
+
+    private final JavaMailSender mailSender;
+    private final String fromAddress;
+
+    public EmailNotificationServiceImpl(
+            JavaMailSender mailSender,
+            @Value("${app.alert.from:alerts@portfolio.local}") String fromAddress) {
+        this.mailSender = mailSender;
+        this.fromAddress = fromAddress;
+    }
+
+    @Override
+    public void sendThresholdAlertEmail(ThresholdAlertEvent event) {
+        if (event == null || event.getRecipientEmail() == null || event.getRecipientEmail().isBlank()) {
+            logger.warn("Skipping alert email dispatch - missing recipient email for event={}",
+                    event != null ? event.getEventId() : null);
+            return;
+        }
+
+        String subject = String.format(
+                "[Portfolio Alert] %s for %s (%s%%)",
+                event.getBreachType(), event.getTickerSymbol(), event.getGainOrLossPercent());
+
+        String body = String.format(
+                "Hello %s,%n%n"
+                        + "%s%n%n"
+                        + "Stock Summary:%n"
+                        + "- Ticker: %s (%s)%n"
+                        + "- Quantity Held: %d%n"
+                        + "- Buy Price: %s%n"
+                        + "- Current Live Price: %s%n"
+                        + "- Gain / Loss: %s (%s%%)%n"
+                        + "- Configured Threshold Limit: %s%% (Target Price: %s)%n%n"
+                        + "Triggered At: %s%n"
+                        + "- Market Alert Service",
+                event.getUserId(),
+                event.getAlertMessage(),
+                event.getTickerSymbol(),
+                event.getCompanyName() != null ? event.getCompanyName() : "NSE",
+                event.getQuantity() != null ? event.getQuantity() : 0,
+                event.getBuyPrice(),
+                event.getCurrentPrice(),
+                event.getGainOrLossAmount(),
+                event.getGainOrLossPercent(),
+                event.getThresholdLimitPercent(),
+                event.getTargetPrice(),
+                event.getTriggeredAt()
+        );
+
+        SimpleMailMessage mail = new SimpleMailMessage();
+        mail.setFrom(fromAddress);
+        mail.setTo(event.getRecipientEmail());
+        mail.setSubject(subject);
+        mail.setText(body);
+
+        mailSender.send(mail);
+
+        auditLogger.info("ACTION=ALERT_EMAIL_SENT | STATUS=SUCCESS | eventId='{}' | to='{}' | ticker='{}' | breachType={} | change={}%",
+                event.getEventId(), event.getRecipientEmail(), event.getTickerSymbol(),
+                event.getBreachType(), event.getGainOrLossPercent());
+    }
+}

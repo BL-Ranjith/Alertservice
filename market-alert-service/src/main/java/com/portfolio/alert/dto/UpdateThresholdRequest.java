@@ -1,6 +1,7 @@
 package com.portfolio.alert.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.portfolio.alert.entity.ThresholdStatus;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
@@ -16,12 +17,19 @@ public class UpdateThresholdRequest {
     @DecimalMax(value = "100.00", message = "Lower threshold cannot exceed 100%")
     private BigDecimal lowerThresholdPercent;
 
+    private ThresholdStatus status;
+
     public UpdateThresholdRequest() {
     }
 
     public UpdateThresholdRequest(BigDecimal upperThresholdPercent, BigDecimal lowerThresholdPercent) {
+        this(upperThresholdPercent, lowerThresholdPercent, null);
+    }
+
+    public UpdateThresholdRequest(BigDecimal upperThresholdPercent, BigDecimal lowerThresholdPercent, ThresholdStatus status) {
         this.upperThresholdPercent = upperThresholdPercent;
         this.lowerThresholdPercent = lowerThresholdPercent;
+        this.status = status;
     }
 
     @JsonIgnore
@@ -44,5 +52,13 @@ public class UpdateThresholdRequest {
 
     public void setLowerThresholdPercent(BigDecimal lowerThresholdPercent) {
         this.lowerThresholdPercent = lowerThresholdPercent;
+    }
+
+    public ThresholdStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(ThresholdStatus status) {
+        this.status = status;
     }
 }

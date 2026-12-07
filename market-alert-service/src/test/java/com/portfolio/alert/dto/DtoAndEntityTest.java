@@ -1,6 +1,7 @@
 package com.portfolio.alert.dto;
 
 import com.portfolio.alert.entity.AlertThreshold;
+import com.portfolio.alert.entity.ThresholdStatus;
 import com.portfolio.alert.exception.GlobalExceptionHandler;
 import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.DisplayName;
@@ -104,12 +105,11 @@ class DtoAndEntityTest {
 
         CreateThresholdRequest req = new CreateThresholdRequest();
         req.setUserId("u1@example.com");
-        req.setStockId(10L);
         req.setTickerSymbol("INFY");
         req.setUpperThresholdPercent(new BigDecimal("5.00"));
         req.setLowerThresholdPercent(new BigDecimal("-3.00"));
         assertEquals("INFY", req.getTickerSymbol());
-        assertEquals(10L, req.getStockId());
+        assertEquals("u1@example.com", req.getUserId());
 
         UpdateThresholdRequest updateReq = new UpdateThresholdRequest();
         assertTrue(updateReq.isLowerThresholdNonZero());
@@ -117,8 +117,20 @@ class DtoAndEntityTest {
         updateReq.setLowerThresholdPercent(new BigDecimal("-4.00"));
         assertEquals(new BigDecimal("6.00"), updateReq.getUpperThresholdPercent());
         assertTrue(updateReq.isLowerThresholdNonZero());
+        updateReq.setStatus(ThresholdStatus.INACTIVE);
+        assertEquals(ThresholdStatus.INACTIVE, updateReq.getStatus());
         updateReq.setLowerThresholdPercent(BigDecimal.ZERO);
         assertFalse(updateReq.isLowerThresholdNonZero());
+
+        assertEquals(ThresholdStatus.ACTIVE, ThresholdStatus.fromValue("active"));
+        assertEquals(ThresholdStatus.INACTIVE, ThresholdStatus.fromValue(" Inactive "));
+        assertNull(ThresholdStatus.fromValue(" "));
+        assertNull(ThresholdStatus.fromValue(null));
+
+        defaultThreshold.setStatus(ThresholdStatus.INACTIVE);
+        assertEquals(ThresholdStatus.INACTIVE, defaultThreshold.getStatus());
+        response.setStatus(ThresholdStatus.INACTIVE);
+        assertEquals(ThresholdStatus.INACTIVE, response.getStatus());
 
         ErrorResponse err = new ErrorResponse();
         err.setStatus(500);

@@ -35,9 +35,9 @@ public class AlertThresholdController {
         long startTime = System.currentTimeMillis();
         MDC.put(CorrelationIdFilter.MDC_USER_ID_KEY, request.getUserId());
 
-        logger.info("Incoming REST POST [{}] from IP={} - payload: userId={}, stockId={}, ticker={}, upper={}, lower={}",
+        logger.info("Incoming REST POST [{}] from IP={} - payload: userId={}, ticker={}, upper={}, lower={}",
                 httpRequest.getRequestURI(), httpRequest.getRemoteAddr(),
-                request.getUserId(), request.getStockId(), request.getTickerSymbol(),
+                request.getUserId(), request.getTickerSymbol(),
                 request.getUpperThresholdPercent(), request.getLowerThresholdPercent());
 
         ThresholdResponse response = thresholdService.setThreshold(request);

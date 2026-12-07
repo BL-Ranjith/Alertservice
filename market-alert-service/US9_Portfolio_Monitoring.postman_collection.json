@@ -1,0 +1,97 @@
+{
+  "info": {
+    "name": "US9 - Realtime Portfolio Monitoring, Friend Stock API & RabbitMQ Mail Alerts",
+    "description": "Postman collection for US9: Sync live NSE prices from friend's API (http://10.7.60.155:8082/api/stocks/prices) or Kafka, view portfolio valuation & profit/loss %, and trigger RabbitMQ email alerts when thresholds cross.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0. Sync Live Prices from Friend Stock API (POST)",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8085/api/v2/portfolio/market-prices/sync",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8085",
+          "path": ["api", "v2", "portfolio", "market-prices", "sync"]
+        }
+      }
+    },
+    {
+      "name": "1. Publish Live Stock Price to Kafka (POST)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tickerSymbol\": \"RELIANCE\",\n  \"price\": 2950.50\n}"
+        },
+        "url": {
+          "raw": "http://localhost:8085/api/v2/portfolio/market-prices/publish",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8085",
+          "path": ["api", "v2", "portfolio", "market-prices", "publish"]
+        }
+      }
+    },
+    {
+      "name": "2. Get All Latest Live Stock Prices (GET)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8085/api/v2/portfolio/market-prices",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8085",
+          "path": ["api", "v2", "portfolio", "market-prices"]
+        }
+      }
+    },
+    {
+      "name": "3. Get Latest Live Price by Ticker (GET)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8085/api/v2/portfolio/market-prices/RELIANCE",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8085",
+          "path": ["api", "v2", "portfolio", "market-prices", "RELIANCE"]
+        }
+      }
+    },
+    {
+      "name": "4. Get Realtime Portfolio Valuation & Gain/Loss (GET)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8085/api/v2/portfolio/user101@example.com",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8085",
+          "path": ["api", "v2", "portfolio", "user101@example.com"]
+        }
+      }
+    },
+    {
+      "name": "5. Get Single Stock Valuation & Threshold Status (GET)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8085/api/v2/portfolio/user101@example.com/stocks/1",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8085",
+          "path": ["api", "v2", "portfolio", "user101@example.com", "stocks", "1"]
+        }
+      }
+    }
+  ]
+}

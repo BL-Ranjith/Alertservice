@@ -1,6 +1,7 @@
 package com.portfolio.alert.repository;
 
 import com.portfolio.alert.entity.AlertThreshold;
+import com.portfolio.alert.entity.ThresholdStatus;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,6 +31,7 @@ class AlertThresholdRepositoryTest {
 
         AlertThreshold saved = repository.save(threshold);
         assertNotNull(saved.getId());
+        assertEquals(ThresholdStatus.ACTIVE, saved.getStatus());
         assertNotNull(saved.getCreatedAt());
         assertNotNull(saved.getUpdatedAt());
 
@@ -38,6 +40,8 @@ class AlertThresholdRepositoryTest {
 
         List<AlertThreshold> list = repository.findByUserId("user999@example.com");
         assertEquals(1, list.size());
+        assertEquals(1, repository.findByUserIdAndStatus("user999@example.com", ThresholdStatus.ACTIVE).size());
+        assertEquals(0, repository.findByUserIdAndStatus("user999@example.com", ThresholdStatus.INACTIVE).size());
 
         Optional<AlertThreshold> fetchedById = repository.findByUserIdAndStockId("user999@example.com", 15L);
         assertTrue(fetchedById.isPresent());
