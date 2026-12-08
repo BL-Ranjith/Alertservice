@@ -173,11 +173,27 @@ public class PortfolioValuationServiceImpl implements PortfolioValuationService 
         int quantity = holding.quantity();
 
         Optional<LivePriceResponse> livePriceOpt = livePriceService.getLatestPrice(holding.tickerSymbol());
-        boolean liveAvailable = livePriceOpt.isPresent();
-        BigDecimal currentPrice = liveAvailable
-                ? livePriceOpt.get().getCurrentPrice().setScale(2, RoundingMode.HALF_UP)
-                : buyPrice;
-        LocalDateTime priceTimestamp = liveAvailable ? livePriceOpt.get().getEventTimestamp() : null;
+        boolean liveAvailable;
+        BigDecimal currentPrice;
+        String priceSource;
+        LocalDateTime priceTimestamp;
+
+        if (livePriceOpt.isPresent()) {
+            liveAvailable = true;
+            currentPrice = livePriceOpt.get().getCurrentPrice().setScale(2, RoundingMode.HALF_UP);
+            priceSource = "KAFKA_LIVE";
+            priceTimestamp = livePriceOpt.get().getEventTimestamp();
+        } else if (holding.livePrice() != null && holding.livePrice().compareTo(BigDecimal.ZERO) > 0) {
+            liveAvailable = true;
+            currentPrice = holding.livePrice().setScale(2, RoundingMode.HALF_UP);
+            priceSource = "PORTFOLIO_SERVICE";
+            priceTimestamp = null;
+        } else {
+            liveAvailable = false;
+            currentPrice = buyPrice;
+            priceSource = "BUY_PRICE_FALLBACK";
+            priceTimestamp = null;
+        }
 
         BigDecimal qtyDecimal = BigDecimal.valueOf(quantity);
         BigDecimal investedAmount = buyPrice.multiply(qtyDecimal).setScale(2, RoundingMode.HALF_UP);
@@ -186,6 +202,7 @@ public class PortfolioValuationServiceImpl implements PortfolioValuationService 
         BigDecimal gainOrLossPercent = computePercent(currentPrice.subtract(buyPrice), buyPrice);
 
         StockValuationDto dto = new StockValuationDto();
+        dto.setHoldingId(holding.id());
         dto.setStockId(holding.stockId());
         dto.setTickerSymbol(holding.tickerSymbol());
         dto.setCompanyName(holding.companyName());
@@ -195,7 +212,7 @@ public class PortfolioValuationServiceImpl implements PortfolioValuationService 
         dto.setBuyPrice(buyPrice);
         dto.setCurrentPrice(currentPrice);
         dto.setLivePriceAvailable(liveAvailable);
-        dto.setPriceSource(liveAvailable ? "KAFKA_LIVE" : "BUY_PRICE_FALLBACK");
+        dto.setPriceSource(priceSource);
         dto.setPriceTimestamp(priceTimestamp);
         dto.setInvestedAmount(investedAmount);
         dto.setCurrentValuation(currentValuation);

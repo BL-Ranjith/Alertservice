@@ -77,7 +77,7 @@ class PortfolioServiceClientTest {
         server.expect(requestTo(BASE_URL + "/api/portfolio/holdings"))
                 .andExpect(header("X-User-Id", "tharun@gmail.com"))
                 .andRespond(withSuccess(
-                        "{\"holdings\":[{\"id\":10,\"ticker\":\"RELIANCE\",\"company\":\"Reliance Industries Ltd\",\"quantity\":5,\"buyPrice\":2400.00}]}",
+                        "{\"holdings\":[{\"id\":10,\"ticker\":\"RELIANCE\",\"company\":\"Reliance Industries Ltd\",\"quantity\":5,\"buyPrice\":2400.00,\"livePrice\":2520.00}]}",
                         MediaType.APPLICATION_JSON));
 
         server.expect(requestTo(BASE_URL + "/api/stocks"))
@@ -89,10 +89,12 @@ class PortfolioServiceClientTest {
         List<HoldingInfo> holdings = client.getUserHoldings("tharun@gmail.com");
 
         assertEquals(1, holdings.size());
+        assertEquals(10L, holdings.get(0).id());
         assertEquals(1L, holdings.get(0).stockId());
         assertEquals("RELIANCE", holdings.get(0).tickerSymbol());
         assertEquals(5, holdings.get(0).quantity());
         assertEquals(new BigDecimal("2400.00"), holdings.get(0).buyPrice());
+        assertEquals(new BigDecimal("2520.00"), holdings.get(0).livePrice());
         server.verify();
     }
 }

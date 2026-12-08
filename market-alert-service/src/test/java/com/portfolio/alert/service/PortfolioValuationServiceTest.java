@@ -79,6 +79,7 @@ class PortfolioValuationServiceTest {
         assertEquals(2L, summary.getThresholdsCrossedCount());
 
         StockValuationDto relDto = summary.getStocks().get(0);
+        assertEquals(1L, relDto.getHoldingId());
         assertTrue(relDto.isLivePriceAvailable());
         assertEquals("KAFKA_LIVE", relDto.getPriceSource());
         assertEquals(new BigDecimal("20.00"), relDto.getGainOrLossPercent());
