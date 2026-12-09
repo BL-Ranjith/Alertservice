@@ -1,7 +1,6 @@
 package com.portfolio.alert.dto;
 
 import com.fasterxml.jackson.annotation.JsonAlias;
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -13,7 +12,6 @@ import java.time.LocalDateTime;
 /**
  * Kafka event payload representing a real-time stock price update from the market data / US4 microservice.
  */
-@JsonIgnoreProperties(ignoreUnknown = true)
 public class StockPriceEvent {
 
     @NotBlank(message = "Ticker symbol must not be blank")

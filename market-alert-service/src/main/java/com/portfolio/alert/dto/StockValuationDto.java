@@ -8,7 +8,6 @@ import java.time.LocalDateTime;
  */
 public class StockValuationDto {
 
-    private Long holdingId;
     private Long stockId;
     private String tickerSymbol;
     private String companyName;
@@ -34,14 +33,6 @@ public class StockValuationDto {
     private String thresholdMessage;
 
     public StockValuationDto() {
-    }
-
-    public Long getHoldingId() {
-        return holdingId;
-    }
-
-    public void setHoldingId(Long holdingId) {
-        this.holdingId = holdingId;
     }
 
     public Long getStockId() {

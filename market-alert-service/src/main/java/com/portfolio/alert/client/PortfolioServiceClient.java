@@ -48,21 +48,8 @@ public class PortfolioServiceClient {
             String exchange,
             String sector,
             Integer quantity,
-            BigDecimal buyPrice,
-            BigDecimal livePrice
-    ) {
-        public HoldingInfo(
-                Long id,
-                Long stockId,
-                String tickerSymbol,
-                String companyName,
-                String exchange,
-                String sector,
-                Integer quantity,
-                BigDecimal buyPrice) {
-            this(id, stockId, tickerSymbol, companyName, exchange, sector, quantity, buyPrice, null);
-        }
-    }
+            BigDecimal buyPrice
+    ) {}
 
     private final RestClient restClient;
     private final ObjectMapper objectMapper;
@@ -264,7 +251,6 @@ public class PortfolioServiceClient {
         BigDecimal buyPrice = item.hasNonNull("buyPrice")
                 ? item.get("buyPrice").decimalValue().setScale(2, RoundingMode.HALF_UP)
                 : null;
-        BigDecimal livePrice = firstDecimal(item, "livePrice", "currentPrice");
 
         if (stockId == null || exchange == null || sector == null || company == null) {
             Optional<StockInfo> stockOpt = findStockByTickerIfAvailable(ticker);
@@ -285,18 +271,8 @@ public class PortfolioServiceClient {
                 exchange != null ? exchange : "NSE",
                 sector,
                 quantity != null ? quantity : 0,
-                buyPrice != null ? buyPrice : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP),
-                livePrice
+                buyPrice != null ? buyPrice : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP)
         );
-    }
-
-    private BigDecimal firstDecimal(JsonNode node, String... fields) {
-        for (String field : fields) {
-            if (node.hasNonNull(field) && node.get(field).isNumber()) {
-                return node.get(field).decimalValue().setScale(2, RoundingMode.HALF_UP);
-            }
-        }
-        return null;
     }
 
     private String normalizeTicker(String rawTicker) {
