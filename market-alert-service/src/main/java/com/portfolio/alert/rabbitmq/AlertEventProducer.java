@@ -29,15 +29,21 @@ public class AlertEventProducer {
         this.routingKey = routingKey;
     }
 
-    public void publishThresholdAlert(ThresholdAlertEvent event) {
+    public boolean publishThresholdAlert(ThresholdAlertEvent event) {
+        if (event == null) {
+            logger.warn("Skipping RabbitMQ alert publish: event is null");
+            return false;
+        }
         try {
             rabbitTemplate.convertAndSend(exchangeName, routingKey, event);
             auditLogger.info("ACTION=RABBITMQ_ALERT_PUBLISHED | STATUS=SUCCESS | eventId='{}' | userId='{}' | to='{}' | ticker='{}' | breachType={}",
                     event.getEventId(), event.getUserId(), event.getRecipientEmail(),
                     event.getTickerSymbol(), event.getBreachType());
+            return true;
         } catch (Exception ex) {
             logger.warn("Failed to publish threshold alert [eventId='{}', ticker='{}'] to RabbitMQ: {}",
                     event.getEventId(), event.getTickerSymbol(), ex.getMessage());
+            return false;
         }
     }
 }

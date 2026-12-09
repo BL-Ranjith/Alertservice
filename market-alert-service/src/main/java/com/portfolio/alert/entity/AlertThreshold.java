@@ -64,6 +64,21 @@ public class AlertThreshold {
     @Column(name = "status", nullable = false, length = 20)
     private ThresholdStatus status = ThresholdStatus.ACTIVE;
 
+    /**
+     * Tracks whether the upper threshold breach email has already been sent for the current configuration.
+     */
+    @Column(name = "upper_alert_sent")
+    private Boolean upperAlertSent = false;
+
+    /**
+     * Tracks whether the lower threshold breach email has already been sent for the current configuration.
+     */
+    @Column(name = "lower_alert_sent")
+    private Boolean lowerAlertSent = false;
+
+    @Column(name = "last_alerted_at")
+    private LocalDateTime lastAlertedAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -101,6 +116,12 @@ public class AlertThreshold {
         this.updatedAt = now;
         if (this.status == null) {
             this.status = ThresholdStatus.ACTIVE;
+        }
+        if (this.upperAlertSent == null) {
+            this.upperAlertSent = false;
+        }
+        if (this.lowerAlertSent == null) {
+            this.lowerAlertSent = false;
         }
     }
 
@@ -163,6 +184,30 @@ public class AlertThreshold {
 
     public void setStatus(ThresholdStatus status) {
         this.status = status;
+    }
+
+    public boolean isUpperAlertSent() {
+        return Boolean.TRUE.equals(upperAlertSent);
+    }
+
+    public void setUpperAlertSent(boolean upperAlertSent) {
+        this.upperAlertSent = upperAlertSent;
+    }
+
+    public boolean isLowerAlertSent() {
+        return Boolean.TRUE.equals(lowerAlertSent);
+    }
+
+    public void setLowerAlertSent(boolean lowerAlertSent) {
+        this.lowerAlertSent = lowerAlertSent;
+    }
+
+    public LocalDateTime getLastAlertedAt() {
+        return lastAlertedAt;
+    }
+
+    public void setLastAlertedAt(LocalDateTime lastAlertedAt) {
+        this.lastAlertedAt = lastAlertedAt;
     }
 
     public LocalDateTime getCreatedAt() {

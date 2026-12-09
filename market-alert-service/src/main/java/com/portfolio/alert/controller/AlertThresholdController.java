@@ -4,6 +4,7 @@ import com.portfolio.alert.constants.ApiConstants;
 import com.portfolio.alert.dto.*;
 import com.portfolio.alert.filter.CorrelationIdFilter;
 import com.portfolio.alert.service.AlertThresholdService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/" + ApiConstants.API_VERSION + "/alerts/thresholds")
+@Tag(name = "Alert Thresholds (US8)", description = "Create, update, view, and delete user stock alert thresholds")
 public class AlertThresholdController {
 
     private static final Logger logger = LoggerFactory.getLogger(AlertThresholdController.class);

@@ -1,7 +1,9 @@
 package com.portfolio.alert.rabbitmq;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.portfolio.alert.config.OpenApiConfig;
 import com.portfolio.alert.config.RabbitMqConfig;
+import com.portfolio.alert.controller.AlertNotificationController;
 import com.portfolio.alert.dto.LivePriceResponse;
 import com.portfolio.alert.dto.ThresholdAlertEvent;
 import com.portfolio.alert.scheduler.LivePriceSyncScheduler;
@@ -75,13 +77,14 @@ class AlertRabbitMqAndMailTest {
                 rabbitTemplate, "portfolio.alert.exchange", "portfolio.alert.email");
 
         ThresholdAlertEvent event = sampleEvent();
-        producer.publishThresholdAlert(event);
+        assertTrue(producer.publishThresholdAlert(event));
         verify(rabbitTemplate, times(1))
                 .convertAndSend("portfolio.alert.exchange", "portfolio.alert.email", event);
 
         doThrow(new RuntimeException("RabbitMQ down"))
                 .when(rabbitTemplate).convertAndSend("portfolio.alert.exchange", "portfolio.alert.email", event);
-        assertDoesNotThrow(() -> producer.publishThresholdAlert(event));
+        assertFalse(producer.publishThresholdAlert(event));
+        assertFalse(producer.publishThresholdAlert(null));
     }
 
     @Test
@@ -127,6 +130,30 @@ class AlertRabbitMqAndMailTest {
 
         scheduler.syncLivePrices();
         verify(livePriceService, times(1)).syncFromExternalApi();
+    }
+
+    @Test
+    @DisplayName("OpenApiConfig and AlertNotificationController support Swagger UI email testing")
+    void swaggerAndTestEmailEndpoint_Work() {
+        OpenApiConfig openApiConfig = new OpenApiConfig();
+        assertEquals("Market Alert Service API", openApiConfig.marketAlertOpenAPI().getInfo().getTitle());
+
+        AlertEventProducer producer = mock(AlertEventProducer.class);
+        AlertNotificationController controller = new AlertNotificationController(producer, emailNotificationService);
+
+        when(producer.publishThresholdAlert(any(ThresholdAlertEvent.class))).thenReturn(true);
+        var queued = controller.sendTestEmail("test@example.com", true);
+        assertEquals(202, queued.getStatusCode().value());
+        assertEquals("QUEUED", queued.getBody().get("status"));
+
+        when(producer.publishThresholdAlert(any(ThresholdAlertEvent.class))).thenReturn(false);
+        var failed = controller.sendTestEmail("test@example.com", true);
+        assertEquals(503, failed.getStatusCode().value());
+
+        var direct = controller.sendTestEmail("test@example.com", false);
+        assertEquals(200, direct.getStatusCode().value());
+        assertEquals("SENT", direct.getBody().get("status"));
+        verify(emailNotificationService, times(1)).sendThresholdAlertEmail(any(ThresholdAlertEvent.class));
     }
 
     private ThresholdAlertEvent sampleEvent() {

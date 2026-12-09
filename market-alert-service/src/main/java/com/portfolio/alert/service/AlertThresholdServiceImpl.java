@@ -122,6 +122,12 @@ public class AlertThresholdServiceImpl implements AlertThresholdService {
                     oldLower
             );
             thresholdMapper.updateEntity(existing, resolved.upper(), resolved.lower());
+            if (request.getUpperThresholdPercent() != null) {
+                existing.setUpperAlertSent(false);
+            }
+            if (request.getLowerThresholdPercent() != null) {
+                existing.setLowerAlertSent(false);
+            }
         }
 
         if (request.getStatus() != null) {

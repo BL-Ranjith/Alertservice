@@ -4,6 +4,7 @@ import com.portfolio.alert.dto.ThresholdAlertEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
@@ -39,6 +40,13 @@ public class EmailNotificationServiceImpl implements EmailNotificationService {
                 "[Portfolio Alert] %s for %s (%s%%)",
                 event.getBreachType(), event.getTickerSymbol(), event.getGainOrLossPercent());
 
+        java.math.BigDecimal currentValuation = event.getCurrentValuation();
+        if (currentValuation == null && event.getCurrentPrice() != null && event.getQuantity() != null) {
+            currentValuation = event.getCurrentPrice()
+                    .multiply(java.math.BigDecimal.valueOf(event.getQuantity()))
+                    .setScale(2, java.math.RoundingMode.HALF_UP);
+        }
+
         String body = String.format(
                 "Hello %s,%n%n"
                         + "%s%n%n"
@@ -47,6 +55,7 @@ public class EmailNotificationServiceImpl implements EmailNotificationService {
                         + "- Quantity Held: %d%n"
                         + "- Buy Price: %s%n"
                         + "- Current Live Price: %s%n"
+                        + "- Current Valuation: %s%n"
                         + "- Gain / Loss: %s (%s%%)%n"
                         + "- Configured Threshold Limit: %s%% (Target Price: %s)%n%n"
                         + "Triggered At: %s%n"
@@ -58,6 +67,7 @@ public class EmailNotificationServiceImpl implements EmailNotificationService {
                 event.getQuantity() != null ? event.getQuantity() : 0,
                 event.getBuyPrice(),
                 event.getCurrentPrice(),
+                currentValuation != null ? currentValuation : "N/A",
                 event.getGainOrLossAmount(),
                 event.getGainOrLossPercent(),
                 event.getThresholdLimitPercent(),
@@ -71,10 +81,15 @@ public class EmailNotificationServiceImpl implements EmailNotificationService {
         mail.setSubject(subject);
         mail.setText(body);
 
-        mailSender.send(mail);
-
-        auditLogger.info("ACTION=ALERT_EMAIL_SENT | STATUS=SUCCESS | eventId='{}' | to='{}' | ticker='{}' | breachType={} | change={}%",
-                event.getEventId(), event.getRecipientEmail(), event.getTickerSymbol(),
-                event.getBreachType(), event.getGainOrLossPercent());
+        try {
+            mailSender.send(mail);
+            auditLogger.info("ACTION=ALERT_EMAIL_SENT | STATUS=SUCCESS | eventId='{}' | to='{}' | ticker='{}' | breachType={} | change={}%",
+                    event.getEventId(), event.getRecipientEmail(), event.getTickerSymbol(),
+                    event.getBreachType(), event.getGainOrLossPercent());
+        } catch (MailException ex) {
+            logger.error("Failed to send alert email [eventId='{}', to='{}', ticker='{}']: {}",
+                    event.getEventId(), event.getRecipientEmail(), event.getTickerSymbol(), ex.getMessage());
+            throw ex;
+        }
     }
 }

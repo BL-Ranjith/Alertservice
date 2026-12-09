@@ -11,6 +11,8 @@ import com.portfolio.alert.kafka.StockPriceProducer;
 import com.portfolio.alert.service.LivePriceService;
 import com.portfolio.alert.service.PortfolioValuationService;
 import com.portfolio.alert.util.ThresholdHelper;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
@@ -28,6 +30,7 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/api/" + ApiConstants.API_VERSION2 + "/portfolio")
+@Tag(name = "Portfolio Monitoring & Live Prices (US9)", description = "Real-time portfolio valuation, Kafka price feed, and breach simulation")
 public class PortfolioMonitoringController {
 
     private static final Logger logger = LoggerFactory.getLogger(PortfolioMonitoringController.class);
@@ -114,6 +117,25 @@ public class PortfolioMonitoringController {
         logger.info("Completed REST POST [{}] with status=202 Accepted in {}ms",
                 httpRequest.getRequestURI(), System.currentTimeMillis() - startTime);
         return new ResponseEntity<>(response, HttpStatus.ACCEPTED);
+    }
+
+    /**
+     * Record a simulated live stock price directly (useful in Swagger UI to test threshold breach -> RabbitMQ -> email even if Kafka is offline).
+     */
+    @PostMapping("/market-prices/simulate")
+    @Operation(summary = "Simulate live stock price update (bypasses Kafka)", description = "Updates live price cache and evaluates ACTIVE thresholds immediately.")
+    public ResponseEntity<LivePriceResponse> simulateLivePrice(
+            @Valid @RequestBody StockPriceEvent event,
+            HttpServletRequest httpRequest) {
+        long startTime = System.currentTimeMillis();
+        logger.info("Incoming REST POST [{}] - simulating live price: ticker='{}', price={}",
+                httpRequest.getRequestURI(), event.getTickerSymbol(), event.getPrice());
+
+        LivePriceResponse response = livePriceService.recordLivePrice(event);
+
+        logger.info("Completed REST POST [{}] with status=200 OK in {}ms",
+                httpRequest.getRequestURI(), System.currentTimeMillis() - startTime);
+        return ResponseEntity.ok(response);
     }
 
     /**

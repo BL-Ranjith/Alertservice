@@ -15,7 +15,6 @@ import com.portfolio.alert.repository.AlertThresholdRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -35,7 +34,6 @@ import java.util.stream.Collectors;
  * and publishes RabbitMQ email alerts on breach.
  */
 @Service
-@Transactional(readOnly = true)
 public class LivePriceServiceImpl implements LivePriceService {
 
     private static final Logger logger = LoggerFactory.getLogger(LivePriceServiceImpl.class);
@@ -48,7 +46,6 @@ public class LivePriceServiceImpl implements LivePriceService {
     private final AlertEventProducer alertEventProducer;
 
     private final Map<String, LivePriceResponse> livePriceCache = new ConcurrentHashMap<>();
-    private final Map<String, String> lastAlertedBreachByHolding = new ConcurrentHashMap<>();
 
     public LivePriceServiceImpl(ExternalStockPriceClient externalStockPriceClient,
                                 PortfolioServiceClient portfolioServiceClient,
@@ -102,6 +99,9 @@ public class LivePriceServiceImpl implements LivePriceService {
             return List.of();
         }
         return events.stream()
+                .filter(e -> e != null
+                        && e.getTickerSymbol() != null && !e.getTickerSymbol().isBlank()
+                        && e.getPrice() != null && e.getPrice().compareTo(BigDecimal.ZERO) > 0)
                 .map(this::recordLivePrice)
                 .collect(Collectors.toList());
     }
@@ -133,12 +133,24 @@ public class LivePriceServiceImpl implements LivePriceService {
     }
 
     private void evaluateSingleThreshold(AlertThreshold threshold, String tickerSymbol, BigDecimal currentPrice, LocalDateTime now) {
-        String stateKey = threshold.getUserId() + ":" + threshold.getStockId();
-
         if (threshold.getStatus() == ThresholdStatus.INACTIVE) {
             logger.debug("Skipping threshold check for user='{}', ticker='{}' (status=INACTIVE)",
                     threshold.getUserId(), tickerSymbol);
-            lastAlertedBreachByHolding.remove(stateKey);
+            return;
+        }
+
+        BigDecimal upperLimit = threshold.getUpperThresholdPercent();
+        BigDecimal lowerLimit = threshold.getLowerThresholdPercent();
+        boolean upperPending = upperLimit != null
+                && upperLimit.compareTo(BigDecimal.ZERO) > 0
+                && !threshold.isUpperAlertSent();
+        boolean lowerPending = lowerLimit != null
+                && lowerLimit.compareTo(BigDecimal.ZERO) < 0
+                && !threshold.isLowerAlertSent();
+
+        if (!upperPending && !lowerPending) {
+            logger.debug("Skipping threshold check for user='{}', ticker='{}' (no pending thresholds left to alert)",
+                    threshold.getUserId(), tickerSymbol);
             return;
         }
 
@@ -155,7 +167,8 @@ public class LivePriceServiceImpl implements LivePriceService {
             return;
         }
 
-        if (holding == null || holding.buyPrice() == null || holding.buyPrice().compareTo(BigDecimal.ZERO) <= 0) {
+        if (holding == null || holding.buyPrice() == null || holding.buyPrice().compareTo(BigDecimal.ZERO) <= 0
+                || holding.quantity() == null || holding.quantity() <= 0) {
             return;
         }
 
@@ -166,14 +179,12 @@ public class LivePriceServiceImpl implements LivePriceService {
                 .setScale(2, RoundingMode.HALF_UP);
 
         BigDecimal qty = BigDecimal.valueOf(holding.quantity());
+        BigDecimal currentValuation = currentPrice.multiply(qty).setScale(2, RoundingMode.HALF_UP);
         BigDecimal gainOrLossAmount = currentPrice.subtract(buyPrice)
                 .multiply(qty)
                 .setScale(2, RoundingMode.HALF_UP);
 
-        BigDecimal upperLimit = threshold.getUpperThresholdPercent();
-        BigDecimal lowerLimit = threshold.getLowerThresholdPercent();
-
-        if (upperLimit.compareTo(BigDecimal.ZERO) > 0 && changePercent.compareTo(upperLimit) >= 0) {
+        if (upperPending && changePercent.compareTo(upperLimit) >= 0) {
             BigDecimal targetPrice = computeTargetPrice(buyPrice, upperLimit);
             String msg = String.format(
                     "UPPER THRESHOLD CROSSED: %s reached %s (+%s%% vs buyPrice %s, upper limit +%s%% / target %s).",
@@ -182,10 +193,16 @@ public class LivePriceServiceImpl implements LivePriceService {
             auditLogger.info("ACTION=THRESHOLD_CHECK | STATUS=UPPER_CROSSED | userId='{}' | ticker='{}' | change={}% | upperLimit=+{}%",
                     threshold.getUserId(), tickerSymbol, changePercent, upperLimit);
 
-            triggerAlertIfNewBreach(stateKey, "UPPER_CROSSED", threshold, holding,
-                    currentPrice, gainOrLossAmount, changePercent, upperLimit, targetPrice, msg, now);
+            boolean published = publishAlertEvent(
+                    "UPPER_CROSSED", threshold, holding,
+                    currentPrice, currentValuation, gainOrLossAmount, changePercent, upperLimit, targetPrice, msg, now);
+            if (published) {
+                threshold.setUpperAlertSent(true);
+                threshold.setLastAlertedAt(now);
+                alertThresholdRepository.save(threshold);
+            }
 
-        } else if (lowerLimit.compareTo(BigDecimal.ZERO) < 0 && changePercent.compareTo(lowerLimit) <= 0) {
+        } else if (lowerPending && changePercent.compareTo(lowerLimit) <= 0) {
             BigDecimal targetPrice = computeTargetPrice(buyPrice, lowerLimit);
             String msg = String.format(
                     "LOWER THRESHOLD CROSSED: %s dropped to %s (%s%% vs buyPrice %s, lower limit %s%% / target %s).",
@@ -194,19 +211,23 @@ public class LivePriceServiceImpl implements LivePriceService {
             auditLogger.info("ACTION=THRESHOLD_CHECK | STATUS=LOWER_CROSSED | userId='{}' | ticker='{}' | change={}% | lowerLimit={}%",
                     threshold.getUserId(), tickerSymbol, changePercent, lowerLimit);
 
-            triggerAlertIfNewBreach(stateKey, "LOWER_CROSSED", threshold, holding,
-                    currentPrice, gainOrLossAmount, changePercent, lowerLimit, targetPrice, msg, now);
-        } else {
-            lastAlertedBreachByHolding.remove(stateKey);
+            boolean published = publishAlertEvent(
+                    "LOWER_CROSSED", threshold, holding,
+                    currentPrice, currentValuation, gainOrLossAmount, changePercent, lowerLimit, targetPrice, msg, now);
+            if (published) {
+                threshold.setLowerAlertSent(true);
+                threshold.setLastAlertedAt(now);
+                alertThresholdRepository.save(threshold);
+            }
         }
     }
 
-    private void triggerAlertIfNewBreach(
-            String stateKey,
+    private boolean publishAlertEvent(
             String breachType,
             AlertThreshold threshold,
             HoldingInfo holding,
             BigDecimal currentPrice,
+            BigDecimal currentValuation,
             BigDecimal gainOrLossAmount,
             BigDecimal changePercent,
             BigDecimal thresholdLimitPercent,
@@ -214,16 +235,10 @@ public class LivePriceServiceImpl implements LivePriceService {
             String alertMessage,
             LocalDateTime now) {
 
-        String previousBreach = lastAlertedBreachByHolding.get(stateKey);
-        if (breachType.equals(previousBreach)) {
-            logger.debug("Duplicate {} alert suppressed for key='{}'", breachType, stateKey);
-            return;
-        }
-
         String recipientEmail = resolveRecipientEmail(threshold.getUserId());
         if (recipientEmail == null) {
             logger.warn("Cannot send threshold email - no email resolved for userId='{}'", threshold.getUserId());
-            return;
+            return false;
         }
 
         ThresholdAlertEvent alertEvent = new ThresholdAlertEvent();
@@ -236,6 +251,7 @@ public class LivePriceServiceImpl implements LivePriceService {
         alertEvent.setQuantity(holding.quantity());
         alertEvent.setBuyPrice(holding.buyPrice().setScale(2, RoundingMode.HALF_UP));
         alertEvent.setCurrentPrice(currentPrice);
+        alertEvent.setCurrentValuation(currentValuation);
         alertEvent.setGainOrLossAmount(gainOrLossAmount);
         alertEvent.setGainOrLossPercent(changePercent);
         alertEvent.setBreachType(breachType);
@@ -244,8 +260,7 @@ public class LivePriceServiceImpl implements LivePriceService {
         alertEvent.setAlertMessage(alertMessage);
         alertEvent.setTriggeredAt(now);
 
-        lastAlertedBreachByHolding.put(stateKey, breachType);
-        alertEventProducer.publishThresholdAlert(alertEvent);
+        return alertEventProducer.publishThresholdAlert(alertEvent);
     }
 
     private String resolveRecipientEmail(String userId) {

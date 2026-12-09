@@ -17,6 +17,7 @@ public class ThresholdAlertEvent {
     private Integer quantity;
     private BigDecimal buyPrice;
     private BigDecimal currentPrice;
+    private BigDecimal currentValuation;
     private BigDecimal gainOrLossAmount;
     private BigDecimal gainOrLossPercent;
     private String breachType;
@@ -98,6 +99,14 @@ public class ThresholdAlertEvent {
 
     public void setCurrentPrice(BigDecimal currentPrice) {
         this.currentPrice = currentPrice;
+    }
+
+    public BigDecimal getCurrentValuation() {
+        return currentValuation;
+    }
+
+    public void setCurrentValuation(BigDecimal currentValuation) {
+        this.currentValuation = currentValuation;
     }
 
     public BigDecimal getGainOrLossAmount() {

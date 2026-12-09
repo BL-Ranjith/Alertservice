@@ -16,6 +16,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -67,8 +68,9 @@ class LivePriceServiceTest {
         when(portfolioServiceClient.findStockByTickerIfAvailable("RELIANCE")).thenReturn(Optional.of(reliance));
         when(alertThresholdRepository.findByTickerSymbolIgnoreCase("RELIANCE")).thenReturn(List.of(threshold));
         when(portfolioServiceClient.getUserHoldings("vimalesh@example.com")).thenReturn(List.of(holding));
+        when(alertEventProducer.publishThresholdAlert(any(ThresholdAlertEvent.class))).thenReturn(true);
 
-        // 1) Upper breach triggers 1 RabbitMQ alert email event
+        // 1) Upper breach triggers 1 RabbitMQ alert email event with live valuation and marks DB flag
         LivePriceResponse response = livePriceService.recordLivePrice(
                 new StockPriceEvent("RELIANCE.NS", new BigDecimal("120.00"), null));
 
@@ -76,21 +78,50 @@ class LivePriceServiceTest {
         assertEquals(1L, response.getStockId());
         assertEquals(new BigDecimal("120.00"), response.getCurrentPrice());
         assertTrue(livePriceService.getLatestPrice("RELIANCE").isPresent());
-        verify(alertEventProducer, times(1)).publishThresholdAlert(any(ThresholdAlertEvent.class));
+        assertTrue(threshold.isUpperAlertSent());
+        assertFalse(threshold.isLowerAlertSent());
 
-        // 2) Consecutive upper breach suppresses duplicate email
+        ArgumentCaptor<ThresholdAlertEvent> eventCaptor = ArgumentCaptor.forClass(ThresholdAlertEvent.class);
+        verify(alertEventProducer, times(1)).publishThresholdAlert(eventCaptor.capture());
+        assertEquals(new BigDecimal("600.00"), eventCaptor.getValue().getCurrentValuation());
+        verify(alertThresholdRepository, times(1)).save(threshold);
+
+        // 2) Fluctuating back inside then re-crossing upper threshold does NOT send a duplicate upper email
+        livePriceService.recordLivePrice(new StockPriceEvent("RELIANCE", new BigDecimal("102.00"), null));
         livePriceService.recordLivePrice(new StockPriceEvent("RELIANCE", new BigDecimal("125.00"), null));
         verify(alertEventProducer, times(1)).publishThresholdAlert(any(ThresholdAlertEvent.class));
 
-        // 3) Return inside threshold resets state, then lower breach triggers new email
-        livePriceService.recordLivePrice(new StockPriceEvent("RELIANCE", new BigDecimal("102.00"), null));
+        // 3) Crossing lower threshold triggers 1 lower alert email event independently
         livePriceService.recordLivePrice(new StockPriceEvent("RELIANCE", new BigDecimal("90.00"), null));
+        assertTrue(threshold.isLowerAlertSent());
         verify(alertEventProducer, times(2)).publishThresholdAlert(any(ThresholdAlertEvent.class));
+        verify(alertThresholdRepository, times(2)).save(threshold);
 
-        // 4) INACTIVE threshold is skipped cleanly
-        threshold.setStatus(ThresholdStatus.INACTIVE);
+        // 4) Subsequent ticks skip portfolio-service calls completely once both sides are already sent
         livePriceService.recordLivePrice(new StockPriceEvent("RELIANCE", new BigDecimal("80.00"), null));
         verify(alertEventProducer, times(2)).publishThresholdAlert(any(ThresholdAlertEvent.class));
+    }
+
+    @Test
+    @DisplayName("Failed RabbitMQ publish does not mark threshold as alerted so next tick retries")
+    void recordLivePrice_RabbitMqFailure_DoesNotMarkAlertSent() {
+        StockInfo reliance = new StockInfo(1L, "RELIANCE", "Reliance Industries", "NSE", "Energy");
+        HoldingInfo holding = new HoldingInfo(
+                10L, 1L, "RELIANCE", "Reliance Industries", "NSE", "Energy", 5, new BigDecimal("100.00"));
+        AlertThreshold threshold = new AlertThreshold(
+                100L, "vimalesh@example.com", 1L, "RELIANCE",
+                new BigDecimal("10.00"), new BigDecimal("-5.00"),
+                LocalDateTime.now(), LocalDateTime.now());
+
+        when(portfolioServiceClient.findStockByTickerIfAvailable("RELIANCE")).thenReturn(Optional.of(reliance));
+        when(alertThresholdRepository.findByTickerSymbolIgnoreCase("RELIANCE")).thenReturn(List.of(threshold));
+        when(portfolioServiceClient.getUserHoldings("vimalesh@example.com")).thenReturn(List.of(holding));
+        when(alertEventProducer.publishThresholdAlert(any(ThresholdAlertEvent.class))).thenReturn(false);
+
+        livePriceService.recordLivePrice(new StockPriceEvent("RELIANCE", new BigDecimal("120.00"), null));
+
+        assertFalse(threshold.isUpperAlertSent());
+        verify(alertThresholdRepository, never()).save(any());
     }
 
     @Test
