@@ -7,6 +7,7 @@ import com.portfolio.alert.controller.AlertNotificationController;
 import com.portfolio.alert.dto.LivePriceResponse;
 import com.portfolio.alert.dto.ThresholdAlertEvent;
 import com.portfolio.alert.scheduler.LivePriceSyncScheduler;
+import com.portfolio.alert.service.AlertHistoryService;
 import com.portfolio.alert.service.EmailNotificationService;
 import com.portfolio.alert.service.EmailNotificationServiceImpl;
 import com.portfolio.alert.service.LivePriceService;
@@ -49,6 +50,9 @@ class AlertRabbitMqAndMailTest {
 
     @Mock
     private LivePriceService livePriceService;
+
+    @Mock
+    private AlertHistoryService alertHistoryService;
 
     @Test
     @DisplayName("RabbitMqConfig creates exchange, queue, binding, and JSON template")
@@ -101,15 +105,18 @@ class AlertRabbitMqAndMailTest {
     }
 
     @Test
-    @DisplayName("EmailNotificationServiceImpl sends formatted email and skips missing recipient")
+    @DisplayName("EmailNotificationServiceImpl sends formatted email, records alert history when thresholdId present, and skips missing recipient")
     void emailService_SendsMail() {
-        EmailNotificationServiceImpl service = new EmailNotificationServiceImpl(javaMailSender, "alerts@portfolio.local");
+        EmailNotificationServiceImpl service = new EmailNotificationServiceImpl(
+                javaMailSender, "alerts@portfolio.local", alertHistoryService);
         ThresholdAlertEvent event = sampleEvent();
+        event.setThresholdId(55L);
 
         service.sendThresholdAlertEmail(event);
 
         ArgumentCaptor<SimpleMailMessage> captor = ArgumentCaptor.forClass(SimpleMailMessage.class);
         verify(javaMailSender, times(1)).send(captor.capture());
+        verify(alertHistoryService, times(1)).recordTriggeredAlert(event);
         SimpleMailMessage sent = captor.getValue();
         assertEquals("alerts@portfolio.local", sent.getFrom());
         assertEquals("user@example.com", sent.getTo()[0]);

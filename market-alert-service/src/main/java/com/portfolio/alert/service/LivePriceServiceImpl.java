@@ -243,6 +243,7 @@ public class LivePriceServiceImpl implements LivePriceService {
 
         ThresholdAlertEvent alertEvent = new ThresholdAlertEvent();
         alertEvent.setEventId(UUID.randomUUID().toString());
+        alertEvent.setThresholdId(threshold.getId());
         alertEvent.setUserId(threshold.getUserId());
         alertEvent.setRecipientEmail(recipientEmail);
         alertEvent.setStockId(threshold.getStockId() != null ? threshold.getStockId() : holding.stockId());

@@ -3,6 +3,7 @@ package com.portfolio.alert.service;
 import com.portfolio.alert.dto.ThresholdAlertEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
@@ -20,12 +21,22 @@ public class EmailNotificationServiceImpl implements EmailNotificationService {
 
     private final JavaMailSender mailSender;
     private final String fromAddress;
+    private final AlertHistoryService alertHistoryService;
 
     public EmailNotificationServiceImpl(
             JavaMailSender mailSender,
             @Value("${app.alert.from:alerts@portfolio.local}") String fromAddress) {
+        this(mailSender, fromAddress, null);
+    }
+
+    @Autowired
+    public EmailNotificationServiceImpl(
+            JavaMailSender mailSender,
+            @Value("${app.alert.from:alerts@portfolio.local}") String fromAddress,
+            AlertHistoryService alertHistoryService) {
         this.mailSender = mailSender;
         this.fromAddress = fromAddress;
+        this.alertHistoryService = alertHistoryService;
     }
 
     @Override
@@ -86,6 +97,14 @@ public class EmailNotificationServiceImpl implements EmailNotificationService {
             auditLogger.info("ACTION=ALERT_EMAIL_SENT | STATUS=SUCCESS | eventId='{}' | to='{}' | ticker='{}' | breachType={} | change={}%",
                     event.getEventId(), event.getRecipientEmail(), event.getTickerSymbol(),
                     event.getBreachType(), event.getGainOrLossPercent());
+            if (alertHistoryService != null && event.getThresholdId() != null) {
+                try {
+                    alertHistoryService.recordTriggeredAlert(event);
+                } catch (Exception historyEx) {
+                    logger.error("Email sent [eventId='{}'] but failed to record alert history: {}",
+                            event.getEventId(), historyEx.getMessage());
+                }
+            }
         } catch (MailException ex) {
             logger.error("Failed to send alert email [eventId='{}', to='{}', ticker='{}']: {}",
                     event.getEventId(), event.getRecipientEmail(), event.getTickerSymbol(), ex.getMessage());

@@ -9,6 +9,7 @@ import java.time.LocalDateTime;
 public class ThresholdAlertEvent {
 
     private String eventId;
+    private Long thresholdId;
     private String userId;
     private String recipientEmail;
     private Long stockId;
@@ -35,6 +36,14 @@ public class ThresholdAlertEvent {
 
     public void setEventId(String eventId) {
         this.eventId = eventId;
+    }
+
+    public Long getThresholdId() {
+        return thresholdId;
+    }
+
+    public void setThresholdId(Long thresholdId) {
+        this.thresholdId = thresholdId;
     }
 
     public String getUserId() {
