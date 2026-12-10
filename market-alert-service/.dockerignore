@@ -1,0 +1,8 @@
+target/
+.idea/
+*.log
+*.log.gz
+logs/
+.git/
+*.docx
+*.pdf
