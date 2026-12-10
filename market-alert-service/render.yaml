@@ -1,0 +1,46 @@
+services:
+  - type: web
+    name: market-alert-service
+    runtime: docker
+    plan: free
+    envVars:
+      - key: PORTFOLIO_SERVICE_URL
+        value: https://https://userservice-gcm3.onrender.com
+      - key: EXTERNAL_STOCK_PRICES_URL
+        value: https://https://userservice-gcm3.onrender.com/api/stocks/prices
+      - key: EXTERNAL_STOCK_SYNC_ENABLED
+        value: "true"
+      - key: KAFKA_AUTO_STARTUP
+        value: "false"
+      - key: RABBITMQ_AUTO_STARTUP
+        value: "true"
+      - key: RABBITMQ_HOST
+        sync: false
+      - key: RABBITMQ_PORT
+        value: "5672"
+      - key: RABBITMQ_USERNAME
+        sync: false
+      - key: RABBITMQ_PASSWORD
+        sync: false
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      - key: MAIL_HOST
+        value: smtp.gmail.com
+      - key: MAIL_PORT
+        value: "587"
+      - key: MAIL_SMTP_AUTH
+        value: "true"
+      - key: MAIL_SMTP_STARTTLS
+        value: "true"
+      - key: MAIL_SMTP_STARTTLS_REQUIRED
+        value: "true"
+      - key: MAIL_USERNAME
+        sync: false
+      - key: MAIL_PASSWORD
+        sync: false
+      - key: ALERT_MAIL_FROM
+        sync: false
