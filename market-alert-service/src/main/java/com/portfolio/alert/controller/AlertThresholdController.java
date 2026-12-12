@@ -50,22 +50,28 @@ public class AlertThresholdController {
     }
 
     /**
-     * Change/Update an existing alert threshold (supports updating upper, lower, or both).
+     * Change/Update an existing alert threshold by stockId OR tickerSymbol (supports updating upper, lower, status, or any combination).
      */
-    @PutMapping("/users/{userId}/stocks/{stockId}")
+    @PutMapping({
+            "/users/{userId}/stocks/{stockOrTicker}",
+            "/users/{userId}/tickers/{stockOrTicker}",
+            "/users/{userId}/{stockOrTicker}"
+    })
     public ResponseEntity<ThresholdResponse> updateThreshold(
             @PathVariable String userId,
-            @PathVariable Long stockId,
+            @PathVariable String stockOrTicker,
             @Valid @RequestBody UpdateThresholdRequest request,
             HttpServletRequest httpRequest) {
         long startTime = System.currentTimeMillis();
         MDC.put(CorrelationIdFilter.MDC_USER_ID_KEY, userId);
 
-        logger.info("Incoming REST PUT [{}] for user='{}', stockId={} - payload: upper={}, lower={}",
-                httpRequest.getRequestURI(), userId, stockId,
-                request.getUpperThresholdPercent(), request.getLowerThresholdPercent());
+        logger.info("Incoming REST PUT [{}] for user='{}', stockOrTicker='{}' - payload: upper={}, lower={}, status={}",
+                httpRequest.getRequestURI(), userId, stockOrTicker,
+                request.getUpperThresholdPercent(), request.getLowerThresholdPercent(), request.getStatus());
 
-        ThresholdResponse response = thresholdService.updateThreshold(userId, stockId, request);
+        ThresholdResponse response = isNumericId(stockOrTicker)
+                ? thresholdService.updateThreshold(userId, Long.parseLong(stockOrTicker), request)
+                : thresholdService.updateThresholdByTicker(userId, stockOrTicker, request);
 
         logger.info("Completed REST PUT [{}] with status=200 OK in {}ms",
                 httpRequest.getRequestURI(), System.currentTimeMillis() - startTime);
@@ -92,20 +98,26 @@ public class AlertThresholdController {
     }
 
     /**
-     * Get alert threshold for a specific user and stockId.
+     * Get alert threshold for a specific user and stockId or tickerSymbol.
      */
-    @GetMapping("/users/{userId}/stocks/{stockId}")
+    @GetMapping({
+            "/users/{userId}/stocks/{stockOrTicker}",
+            "/users/{userId}/tickers/{stockOrTicker}",
+            "/users/{userId}/{stockOrTicker}"
+    })
     public ResponseEntity<ThresholdResponse> getThresholdByUserAndStock(
             @PathVariable String userId,
-            @PathVariable Long stockId,
+            @PathVariable String stockOrTicker,
             HttpServletRequest httpRequest) {
         long startTime = System.currentTimeMillis();
         MDC.put(CorrelationIdFilter.MDC_USER_ID_KEY, userId);
 
-        logger.info("Incoming REST GET [{}] for user='{}', stockId={}",
-                httpRequest.getRequestURI(), userId, stockId);
+        logger.info("Incoming REST GET [{}] for user='{}', stockOrTicker='{}'",
+                httpRequest.getRequestURI(), userId, stockOrTicker);
 
-        ThresholdResponse response = thresholdService.getThresholdByUserAndStock(userId, stockId);
+        ThresholdResponse response = isNumericId(stockOrTicker)
+                ? thresholdService.getThresholdByUserAndStock(userId, Long.parseLong(stockOrTicker))
+                : thresholdService.getThresholdByUserAndTicker(userId, stockOrTicker);
 
         logger.info("Completed REST GET [{}] with status=200 OK in {}ms",
                 httpRequest.getRequestURI(), System.currentTimeMillis() - startTime);
@@ -113,23 +125,33 @@ public class AlertThresholdController {
     }
 
     /**
-     * Delete an alert threshold for a user and stockId and return confirmation JSON.
+     * Delete an alert threshold for a user by stockId or tickerSymbol and return confirmation JSON.
      */
-    @DeleteMapping("/users/{userId}/stocks/{stockId}")
+    @DeleteMapping({
+            "/users/{userId}/stocks/{stockOrTicker}",
+            "/users/{userId}/tickers/{stockOrTicker}",
+            "/users/{userId}/{stockOrTicker}"
+    })
     public ResponseEntity<DeleteThresholdResponse> deleteThreshold(
             @PathVariable String userId,
-            @PathVariable Long stockId,
+            @PathVariable String stockOrTicker,
             HttpServletRequest httpRequest) {
         long startTime = System.currentTimeMillis();
         MDC.put(CorrelationIdFilter.MDC_USER_ID_KEY, userId);
 
-        logger.info("Incoming REST DELETE [{}] for user='{}', stockId={}",
-                httpRequest.getRequestURI(), userId, stockId);
+        logger.info("Incoming REST DELETE [{}] for user='{}', stockOrTicker='{}'",
+                httpRequest.getRequestURI(), userId, stockOrTicker);
 
-        DeleteThresholdResponse response = thresholdService.deleteThreshold(userId, stockId);
+        DeleteThresholdResponse response = isNumericId(stockOrTicker)
+                ? thresholdService.deleteThreshold(userId, Long.parseLong(stockOrTicker))
+                : thresholdService.deleteThresholdByTicker(userId, stockOrTicker);
 
         logger.info("Completed REST DELETE [{}] with status=200 OK in {}ms",
                 httpRequest.getRequestURI(), System.currentTimeMillis() - startTime);
         return ResponseEntity.ok(response);
+    }
+
+    private boolean isNumericId(String value) {
+        return value != null && value.trim().matches("\\d+");
     }
 }

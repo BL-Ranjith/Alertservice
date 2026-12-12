@@ -376,4 +376,30 @@ class AlertThresholdServiceTest {
                 () -> thresholdService.deleteThreshold("user123@example.com", 999L));
         verify(thresholdRepository, never()).delete(any());
     }
+
+    @Test
+    @DisplayName("US8: PUT, GET, DELETE by tickerSymbol resolves stockId via portfolio-service if needed")
+    void operationsByTicker_ResolveAndSucceed() {
+        when(thresholdRepository.findByUserIdAndTickerSymbol("user123@example.com", "RELIANCE"))
+                .thenReturn(Optional.empty());
+        when(portfolioServiceClient.resolveRequiredStockByTicker("RELIANCE")).thenReturn(relianceStock);
+        when(thresholdRepository.findByUserIdAndStockId("user123@example.com", 10L))
+                .thenReturn(Optional.of(sampleThreshold));
+        when(thresholdRepository.save(any(AlertThreshold.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ThresholdResponse updated = thresholdService.updateThresholdByTicker(
+                "user123@example.com", "RELIANCE",
+                new UpdateThresholdRequest(new BigDecimal("18.00"), null, ThresholdStatus.INACTIVE));
+        assertEquals(10L, updated.getStockId());
+        assertEquals(ThresholdStatus.INACTIVE, updated.getStatus());
+
+        when(thresholdRepository.findByUserIdAndTickerSymbol("user123@example.com", "RELIANCE"))
+                .thenReturn(Optional.of(sampleThreshold));
+        ThresholdResponse fetched = thresholdService.getThresholdByUserAndTicker("user123@example.com", "RELIANCE");
+        assertEquals("RELIANCE", fetched.getTickerSymbol());
+
+        DeleteThresholdResponse deleted = thresholdService.deleteThresholdByTicker("user123@example.com", "RELIANCE");
+        assertEquals(10L, deleted.getStockId());
+        verify(thresholdRepository, times(1)).delete(sampleThreshold);
+    }
 }

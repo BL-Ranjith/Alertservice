@@ -5,21 +5,16 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * Stores triggered alert rows (up to 2 rows per user + stock: UPPER and LOWER)
- * once an alert email has been dispatched, without altering alert_thresholds.
+ * JPA Entity for US10 triggered alert history records (`alert_history` table).
+ * Stores each triggered/dispatched alert separately from `alert_thresholds`,
+ * with `is_cleared` (0/false = visible in Alert History [default], 1/true = cleared/hidden).
  */
 @Entity
 @Table(
     name = "alert_history",
-    uniqueConstraints = {
-        @UniqueConstraint(
-            name = "uk_alert_history_user_stock_type",
-            columnNames = {"user_id", "stock_id", "alert_type"}
-        )
-    },
     indexes = {
-        @Index(name = "idx_alert_history_user_id", columnList = "user_id"),
-        @Index(name = "idx_alert_history_threshold_id", columnList = "threshold_id")
+        @Index(name = "idx_alert_history_user_cleared_time", columnList = "user_id, is_cleared, triggered_at"),
+        @Index(name = "idx_alert_history_user_ticker_type", columnList = "user_id, ticker_symbol, alert_type, is_cleared")
     }
 )
 public class AlertHistory {
@@ -28,16 +23,13 @@ public class AlertHistory {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /**
-     * References alert_thresholds.id (kept nullable so deleting parent threshold preserves history).
-     */
     @Column(name = "threshold_id")
     private Long thresholdId;
 
     @Column(name = "user_id", nullable = false, length = 150)
     private String userId;
 
-    @Column(name = "stock_id", nullable = false)
+    @Column(name = "stock_id")
     private Long stockId;
 
     @Column(name = "ticker_symbol", nullable = false, length = 30)
@@ -47,38 +39,47 @@ public class AlertHistory {
     @Column(name = "alert_type", nullable = false, length = 20)
     private AlertType alertType;
 
-    @Column(name = "threshold_percent", nullable = false, precision = 6, scale = 2)
+    @Column(name = "alert_type_label", length = 50)
+    private String alertTypeLabel;
+
+    @Column(name = "threshold_percent", precision = 6, scale = 2)
     private BigDecimal thresholdPercent;
 
-    @Column(name = "status", nullable = false, length = 20)
-    private String status = "TRIGGERED";
+    @Column(name = "status", nullable = false, length = 30)
+    private String status = "DISPATCHED";
 
-    @Column(name = "triggered_price", precision = 12, scale = 2)
+    @Column(name = "message", nullable = false, length = 255)
+    private String message;
+
+    @Column(name = "triggered_price", precision = 15, scale = 2)
     private BigDecimal triggeredPrice;
 
-    @Column(name = "buy_price", precision = 12, scale = 2)
+    @Column(name = "buy_price", precision = 15, scale = 2)
     private BigDecimal buyPrice;
 
     @Column(name = "quantity")
     private Integer quantity;
 
-    @Column(name = "current_valuation", precision = 14, scale = 2)
+    @Column(name = "current_valuation", precision = 18, scale = 2)
     private BigDecimal currentValuation;
 
-    @Column(name = "gain_or_loss_amount", precision = 14, scale = 2)
+    @Column(name = "gain_or_loss_amount", precision = 18, scale = 2)
     private BigDecimal gainOrLossAmount;
 
     @Column(name = "gain_or_loss_percent", precision = 8, scale = 2)
     private BigDecimal gainOrLossPercent;
+
+    /**
+     * 0 (false) = visible in Alert History (default); 1 (true) = cleared by user.
+     */
+    @Column(name = "is_cleared", nullable = false)
+    private Boolean isCleared = false;
 
     @Column(name = "triggered_at", nullable = false)
     private LocalDateTime triggeredAt;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
-
-    @Column(name = "updated_at", nullable = false)
-    private LocalDateTime updatedAt;
 
     public AlertHistory() {
     }
@@ -87,18 +88,15 @@ public class AlertHistory {
     protected void onCreate() {
         LocalDateTime now = LocalDateTime.now();
         this.createdAt = now;
-        this.updatedAt = now;
         if (this.triggeredAt == null) {
             this.triggeredAt = now;
         }
         if (this.status == null || this.status.isBlank()) {
-            this.status = "TRIGGERED";
+            this.status = "DISPATCHED";
         }
-    }
-
-    @PreUpdate
-    protected void onUpdate() {
-        this.updatedAt = LocalDateTime.now();
+        if (this.isCleared == null) {
+            this.isCleared = false;
+        }
     }
 
     public Long getId() {
@@ -149,6 +147,14 @@ public class AlertHistory {
         this.alertType = alertType;
     }
 
+    public String getAlertTypeLabel() {
+        return alertTypeLabel;
+    }
+
+    public void setAlertTypeLabel(String alertTypeLabel) {
+        this.alertTypeLabel = alertTypeLabel;
+    }
+
     public BigDecimal getThresholdPercent() {
         return thresholdPercent;
     }
@@ -163,6 +169,14 @@ public class AlertHistory {
 
     public void setStatus(String status) {
         this.status = status;
+    }
+
+    public String getMessage() {
+        return message;
+    }
+
+    public void setMessage(String message) {
+        this.message = message;
     }
 
     public BigDecimal getTriggeredPrice() {
@@ -213,6 +227,18 @@ public class AlertHistory {
         this.gainOrLossPercent = gainOrLossPercent;
     }
 
+    public boolean isCleared() {
+        return Boolean.TRUE.equals(isCleared);
+    }
+
+    public Boolean getIsCleared() {
+        return isCleared;
+    }
+
+    public void setIsCleared(Boolean cleared) {
+        this.isCleared = cleared != null && cleared;
+    }
+
     public LocalDateTime getTriggeredAt() {
         return triggeredAt;
     }
@@ -227,13 +253,5 @@ public class AlertHistory {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
-    }
-
-    public LocalDateTime getUpdatedAt() {
-        return updatedAt;
-    }
-
-    public void setUpdatedAt(LocalDateTime updatedAt) {
-        this.updatedAt = updatedAt;
     }
 }

@@ -313,4 +313,38 @@ class AlertThresholdControllerTest {
                 .andExpect(jsonPath("$.message").value("Threshold deleted successfully for user 'user123@example.com' and ticker 'INFY' (stockId=20)."))
                 .andExpect(jsonPath("$.deletedThresholdId").value(1));
     }
+
+    @Test
+    @DisplayName("REST PUT/GET/DELETE with tickerSymbol (e.g., RELIANCE) routes to ticker methods")
+    void tickerSymbolEndpoints_RouteAndReturnOk() throws Exception {
+        ThresholdResponse updated = new ThresholdResponse(
+                "Threshold updated successfully for ticker 'RELIANCE' (stockId=1).",
+                1L, "user123@example.com", 1L, "RELIANCE",
+                new BigDecimal("12.00"), new BigDecimal("-6.00"),
+                ThresholdStatus.ACTIVE, true, true,
+                LocalDateTime.now(), LocalDateTime.now()
+        );
+        when(thresholdService.updateThresholdByTicker(eq("user123@example.com"), eq("RELIANCE"), any(UpdateThresholdRequest.class)))
+                .thenReturn(updated);
+
+        mockMvc.perform(put("/api/v1/alerts/thresholds/users/user123@example.com/stocks/RELIANCE")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"upperThresholdPercent\":12.00}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tickerSymbol").value("RELIANCE"))
+                .andExpect(jsonPath("$.stockId").value(1));
+
+        when(thresholdService.getThresholdByUserAndTicker("user123@example.com", "RELIANCE"))
+                .thenReturn(updated);
+        mockMvc.perform(get("/api/v1/alerts/thresholds/users/user123@example.com/RELIANCE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tickerSymbol").value("RELIANCE"));
+
+        DeleteThresholdResponse del = new DeleteThresholdResponse(
+                "Threshold deleted successfully.", 1L, "user123@example.com", 1L, "RELIANCE", LocalDateTime.now());
+        when(thresholdService.deleteThresholdByTicker("user123@example.com", "RELIANCE")).thenReturn(del);
+        mockMvc.perform(delete("/api/v1/alerts/thresholds/users/user123@example.com/tickers/RELIANCE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tickerSymbol").value("RELIANCE"));
+    }
 }

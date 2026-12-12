@@ -23,6 +23,8 @@ public class ThresholdMapper {
         entity.setTickerSymbol(normalizedTicker);
         entity.setUpperThresholdPercent(upper);
         entity.setLowerThresholdPercent(lower);
+        entity.setUpperAlertSent(false);
+        entity.setLowerAlertSent(false);
         entity.setStatus(ThresholdStatus.ACTIVE);
         return entity;
     }

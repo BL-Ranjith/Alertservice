@@ -65,15 +65,15 @@ public class AlertThreshold {
     private ThresholdStatus status = ThresholdStatus.ACTIVE;
 
     /**
-     * Tracks whether the upper threshold breach email has already been sent for the current configuration.
+     * Tracks whether the upper threshold breach email has already been sent for the current configuration (0 = not sent, 1 = sent).
      */
-    @Column(name = "upper_alert_sent")
+    @Column(name = "upper_alert_sent", nullable = false)
     private Boolean upperAlertSent = false;
 
     /**
-     * Tracks whether the lower threshold breach email has already been sent for the current configuration.
+     * Tracks whether the lower threshold breach email has already been sent for the current configuration (0 = not sent, 1 = sent).
      */
-    @Column(name = "lower_alert_sent")
+    @Column(name = "lower_alert_sent", nullable = false)
     private Boolean lowerAlertSent = false;
 
     @Column(name = "last_alerted_at")

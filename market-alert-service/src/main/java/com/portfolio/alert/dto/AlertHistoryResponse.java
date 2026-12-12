@@ -6,7 +6,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * Response DTO representing a single triggered alert row (UPPER or LOWER) for frontend display.
+ * Dispatched alert notification item displayed newest-first in the UI Dispatched Alerts History feed.
  */
 public class AlertHistoryResponse {
 
@@ -19,6 +19,7 @@ public class AlertHistoryResponse {
     private String alertTypeLabel;
     private BigDecimal thresholdPercent;
     private String status;
+    private String message;
     private BigDecimal triggeredPrice;
     private BigDecimal buyPrice;
     private Integer quantity;
@@ -26,8 +27,8 @@ public class AlertHistoryResponse {
     private BigDecimal gainOrLossAmount;
     private BigDecimal gainOrLossPercent;
     private LocalDateTime triggeredAt;
-    private LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
+    private String displayTimestamp;
+    private Boolean isCleared = false;
 
     public AlertHistoryResponse() {
     }
@@ -104,6 +105,14 @@ public class AlertHistoryResponse {
         this.status = status;
     }
 
+    public String getMessage() {
+        return message;
+    }
+
+    public void setMessage(String message) {
+        this.message = message;
+    }
+
     public BigDecimal getTriggeredPrice() {
         return triggeredPrice;
     }
@@ -160,19 +169,19 @@ public class AlertHistoryResponse {
         this.triggeredAt = triggeredAt;
     }
 
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
+    public String getDisplayTimestamp() {
+        return displayTimestamp;
     }
 
-    public void setCreatedAt(LocalDateTime createdAt) {
-        this.createdAt = createdAt;
+    public void setDisplayTimestamp(String displayTimestamp) {
+        this.displayTimestamp = displayTimestamp;
     }
 
-    public LocalDateTime getUpdatedAt() {
-        return updatedAt;
+    public Boolean getIsCleared() {
+        return isCleared;
     }
 
-    public void setUpdatedAt(LocalDateTime updatedAt) {
-        this.updatedAt = updatedAt;
+    public void setIsCleared(Boolean isCleared) {
+        this.isCleared = isCleared;
     }
 }

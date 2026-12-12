@@ -3,7 +3,6 @@ package com.portfolio.alert.service;
 import com.portfolio.alert.controller.AlertHistoryController;
 import com.portfolio.alert.dto.AlertHistoryResponse;
 import com.portfolio.alert.dto.ThresholdAlertEvent;
-import com.portfolio.alert.dto.UpdateAlertHistoryRequest;
 import com.portfolio.alert.dto.UserAlertHistoryResponse;
 import com.portfolio.alert.entity.AlertHistory;
 import com.portfolio.alert.entity.AlertType;
@@ -15,14 +14,15 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -44,114 +44,149 @@ class AlertHistoryServiceAndControllerTest {
     void setUp() {
         alertHistoryService = new AlertHistoryServiceImpl(alertHistoryRepository);
         alertHistoryController = new AlertHistoryController(alertHistoryService);
-        lenient().when(httpRequest.getRequestURI()).thenReturn("/api/v1/alerts/history");
+        lenient().when(httpRequest.getRequestURI()).thenReturn("/api/v3/alerts/history");
+        lenient().when(httpRequest.getMethod()).thenReturn("PUT");
     }
 
     @Test
-    @DisplayName("Records separate UPPER and LOWER rows per user+stock with status=TRIGGERED")
-    void recordTriggeredAlert_CreatesUpperAndLowerRows() {
-        ThresholdAlertEvent upperEvent = buildEvent(10L, "UPPER_CROSSED", new BigDecimal("10.00"));
-        ThresholdAlertEvent lowerEvent = buildEvent(10L, "LOWER_CROSSED", new BigDecimal("-10.00"));
+    @DisplayName("Persists triggered alerts in alert_history with is_cleared=0 and fetches newest-first where is_cleared=0")
+    void recordAndFetchTriggeredAlerts_PersistsAndQueriesIsClearedZero() {
+        ThresholdAlertEvent liveReliance = buildEvent(
+                "UPPER_CROSSED", new BigDecimal("20.00"), LocalDateTime.of(2026, 3, 23, 17, 26, 50));
 
-        when(alertHistoryRepository.findByUserIdAndStockIdAndAlertType("vimalesh@gmail.com", 8L, AlertType.UPPER))
-                .thenReturn(Optional.empty());
-        when(alertHistoryRepository.findByUserIdAndStockIdAndAlertType("vimalesh@gmail.com", 8L, AlertType.LOWER))
-                .thenReturn(Optional.empty());
         when(alertHistoryRepository.save(any(AlertHistory.class))).thenAnswer(inv -> {
-            AlertHistory h = inv.getArgument(0);
-            h.setId(h.getAlertType() == AlertType.UPPER ? 1L : 2L);
-            return h;
+            AlertHistory saved = inv.getArgument(0);
+            saved.setId(101L);
+            return saved;
         });
 
-        AlertHistoryResponse upperSaved = alertHistoryService.recordTriggeredAlert(upperEvent);
-        AlertHistoryResponse lowerSaved = alertHistoryService.recordTriggeredAlert(lowerEvent);
+        AlertHistoryResponse recorded = alertHistoryService.recordTriggeredAlert(liveReliance);
+        assertNotNull(recorded);
+        assertEquals(101L, recorded.getId());
+        assertFalse(recorded.getIsCleared());
+        assertEquals("UPPER Threshold Breached! RELIANCE is up 20.00%", recorded.getMessage());
 
-        assertEquals(AlertType.UPPER, upperSaved.getAlertType());
-        assertEquals("Upper threshold", upperSaved.getAlertTypeLabel());
-        assertEquals(new BigDecimal("10.00"), upperSaved.getThresholdPercent());
-        assertEquals("TRIGGERED", upperSaved.getStatus());
-        assertEquals(10L, upperSaved.getThresholdId());
+        ArgumentCaptor<AlertHistory> captor = ArgumentCaptor.forClass(AlertHistory.class);
+        verify(alertHistoryRepository, times(1)).save(captor.capture());
+        assertFalse(captor.getValue().isCleared());
+        assertEquals(AlertType.UPPER, captor.getValue().getAlertType());
 
-        assertEquals(AlertType.LOWER, lowerSaved.getAlertType());
-        assertEquals("Lower threshold", lowerSaved.getAlertTypeLabel());
-        assertEquals(new BigDecimal("-10.00"), lowerSaved.getThresholdPercent());
-        assertEquals("TRIGGERED", lowerSaved.getStatus());
-    }
+        AlertHistory row1 = new AlertHistory();
+        row1.setId(101L);
+        row1.setThresholdId(10L);
+        row1.setUserId("vimalesh@gmail.com");
+        row1.setStockId(1L);
+        row1.setTickerSymbol("RELIANCE");
+        row1.setAlertType(AlertType.UPPER);
+        row1.setAlertTypeLabel("Upper threshold");
+        row1.setThresholdPercent(new BigDecimal("10.00"));
+        row1.setStatus("DISPATCHED");
+        row1.setMessage("UPPER Threshold Breached! RELIANCE is up 20.00%");
+        row1.setIsCleared(false);
+        row1.setTriggeredAt(LocalDateTime.of(2026, 3, 23, 17, 26, 50));
 
-    @Test
-    @DisplayName("Controller GET, PUT, DELETE alert history endpoints work cleanly")
-    void controllerEndpoints_GetUpdateDelete() {
-        AlertHistory upper = new AlertHistory();
-        upper.setId(1L);
-        upper.setThresholdId(10L);
-        upper.setUserId("vimalesh@gmail.com");
-        upper.setStockId(8L);
-        upper.setTickerSymbol("SBIN");
-        upper.setAlertType(AlertType.UPPER);
-        upper.setThresholdPercent(new BigDecimal("10.00"));
-        upper.setStatus("TRIGGERED");
-        upper.setTriggeredAt(LocalDateTime.now());
+        when(alertHistoryRepository.findByUserIdAndIsClearedFalseOrderByTriggeredAtDesc("vimalesh@gmail.com"))
+                .thenReturn(List.of(row1));
 
-        when(alertHistoryRepository.findByUserIdOrderByTriggeredAtDesc("vimalesh@gmail.com"))
-                .thenReturn(List.of(upper));
-        when(alertHistoryRepository.findByUserIdAndStockIdOrderByAlertTypeAsc("vimalesh@gmail.com", 8L))
-                .thenReturn(List.of(upper));
-        when(alertHistoryRepository.findById(1L)).thenReturn(Optional.of(upper));
-        when(alertHistoryRepository.save(any(AlertHistory.class))).thenAnswer(inv -> inv.getArgument(0));
-
-        UserAlertHistoryResponse userRes = alertHistoryController
+        UserAlertHistoryResponse res = alertHistoryController
                 .getAlertHistoryByUser("vimalesh@gmail.com", httpRequest).getBody();
-        assertNotNull(userRes);
-        assertEquals(1, userRes.getCount());
-        assertEquals("SBIN", userRes.getAlerts().get(0).getTickerSymbol());
 
-        UserAlertHistoryResponse stockRes = alertHistoryController
-                .getAlertHistoryByUserAndStock("vimalesh@gmail.com", 8L, httpRequest).getBody();
-        assertNotNull(stockRes);
-        assertEquals(1, stockRes.getCount());
-
-        UpdateAlertHistoryRequest updateReq = new UpdateAlertHistoryRequest();
-        updateReq.setStatus("ACKNOWLEDGED");
-        updateReq.setThresholdPercent(new BigDecimal("20.00"));
-        AlertHistoryResponse updated = alertHistoryController.updateAlertHistory(1L, updateReq, httpRequest).getBody();
-        assertNotNull(updated);
-        assertEquals("ACKNOWLEDGED", updated.getStatus());
-        assertEquals(new BigDecimal("20.00"), updated.getThresholdPercent());
-
-        Map<String, Object> deleted = alertHistoryController.deleteAlertHistory(1L, httpRequest).getBody();
-        assertNotNull(deleted);
-        assertEquals(1L, deleted.get("deletedId"));
-        verify(alertHistoryRepository, times(1)).delete(upper);
+        assertNotNull(res);
+        assertEquals(1, res.getCount());
+        assertEquals("RELIANCE", res.getAlerts().get(0).getTickerSymbol());
+        assertFalse(res.getAlerts().get(0).getIsCleared());
     }
 
     @Test
-    @DisplayName("Validates missing records and empty update requests")
-    void errorCases_ThrowExpectedExceptions() {
-        assertNull(alertHistoryService.recordTriggeredAlert(null));
+    @DisplayName("Clear/Update endpoints set is_cleared=1 for all, ticker, ticker+upper/lower, and id")
+    void clearByTickerTypeIdAndAll_SetIsClearedToOne() {
+        SseEmitter emitter = alertHistoryController.streamDispatchedAlerts("vimalesh@gmail.com", httpRequest);
+        assertNotNull(emitter);
 
-        when(alertHistoryRepository.findById(99L)).thenReturn(Optional.empty());
-        assertThrows(ResourceNotFoundException.class, () -> alertHistoryService.deleteAlertHistory(99L));
-        assertThrows(InvalidThresholdException.class,
-                () -> alertHistoryService.updateAlertHistory(99L, new UpdateAlertHistoryRequest()));
+        // 1) Clear by ticker (ALL)
+        when(alertHistoryRepository.markClearedByUserIdAndTicker("vimalesh@gmail.com", "BAJAJ-AUTO"))
+                .thenReturn(1);
+        Map<String, Object> clearedTicker = alertHistoryController
+                .deleteAlertHistoryByTicker("vimalesh@gmail.com", "BAJAJ-AUTO", null, null, null, null, httpRequest)
+                .getBody();
+        assertNotNull(clearedTicker);
+        assertEquals("BAJAJ-AUTO", clearedTicker.get("tickerSymbol"));
+        assertEquals("ALL", clearedTicker.get("alertType"));
+        assertEquals(1, clearedTicker.get("isCleared"));
+        assertEquals(1, clearedTicker.get("dbUpdatedCount"));
+
+        // 2) Clear by ticker + lowercase ?alert=upper
+        when(alertHistoryRepository.markClearedByUserIdAndTickerAndAlertType("vimalesh@gmail.com", "RELIANCE", AlertType.UPPER))
+                .thenReturn(1);
+        Map<String, Object> clearedUpper = alertHistoryController
+                .deleteAlertHistoryByTicker("vimalesh@gmail.com", "RELIANCE", null, null, "upper", null, httpRequest)
+                .getBody();
+        assertNotNull(clearedUpper);
+        assertEquals("UPPER", clearedUpper.get("alertType"));
+        assertEquals(1, clearedUpper.get("isCleared"));
+
+        // 3) Clear by ticker + JSON body {"alert": "lower"}
+        when(alertHistoryRepository.markClearedByUserIdAndTickerAndAlertType("vimalesh@gmail.com", "SBIN", AlertType.LOWER))
+                .thenReturn(1);
+        Map<String, Object> clearedLower = alertHistoryController
+                .deleteAlertHistoryByTicker("vimalesh@gmail.com", "SBIN", null, null, null, Map.of("alert", "lower"), httpRequest)
+                .getBody();
+        assertNotNull(clearedLower);
+        assertEquals("LOWER", clearedLower.get("alertType"));
+
+        // 4) Clear single alert_history row by ID
+        when(alertHistoryRepository.markClearedByIdAndUserId(55L, "vimalesh@gmail.com")).thenReturn(1);
+        Map<String, Object> clearedById = alertHistoryController
+                .clearAlertHistoryById("vimalesh@gmail.com", 55L, httpRequest)
+                .getBody();
+        assertNotNull(clearedById);
+        assertEquals(55L, clearedById.get("id"));
+        assertEquals(1, clearedById.get("isCleared"));
+
+        // 5) Clear All for user
+        when(alertHistoryRepository.markAllClearedByUserId("vimalesh@gmail.com")).thenReturn(3);
+        Map<String, Object> clearedAll = alertHistoryController
+                .clearAlertHistory("vimalesh@gmail.com", null, null, null, null, httpRequest).getBody();
+        assertNotNull(clearedAll);
+        assertEquals(1, clearedAll.get("isCleared"));
+        assertEquals(3, clearedAll.get("dbUpdatedCount"));
+
+        // 6) Invalid alertType & missing rows
+        assertThrows(InvalidThresholdException.class, () -> alertHistoryController
+                .deleteAlertHistoryByTicker("vimalesh@gmail.com", "SBIN", "invalid", null, null, null, httpRequest));
+
+        when(alertHistoryRepository.markClearedByUserIdAndTicker("vimalesh@gmail.com", "UNKNOWN"))
+                .thenReturn(0);
+        assertThrows(ResourceNotFoundException.class,
+                () -> alertHistoryController.clearAlertHistory("vimalesh@gmail.com", "UNKNOWN", null, null, null, httpRequest));
     }
 
-    private ThresholdAlertEvent buildEvent(Long thresholdId, String breachType, BigDecimal limit) {
+    @Test
+    @DisplayName("Ignores null event or blank userId safely")
+    void invalidInputs_ReturnNull() {
+        assertNull(alertHistoryService.recordTriggeredAlert(null));
+        ThresholdAlertEvent blankUser = buildEvent("UPPER_CROSSED", new BigDecimal("10.00"), LocalDateTime.now());
+        blankUser.setUserId("  ");
+        assertNull(alertHistoryService.recordTriggeredAlert(blankUser));
+    }
+
+    private ThresholdAlertEvent buildEvent(String breachType, BigDecimal changePct, LocalDateTime triggeredAt) {
         ThresholdAlertEvent event = new ThresholdAlertEvent();
         event.setEventId("evt-" + breachType);
-        event.setThresholdId(thresholdId);
+        event.setThresholdId(10L);
         event.setUserId("vimalesh@gmail.com");
         event.setRecipientEmail("vimalesh@gmail.com");
-        event.setStockId(8L);
-        event.setTickerSymbol("SBIN");
+        event.setStockId(1L);
+        event.setTickerSymbol("RELIANCE");
         event.setQuantity(10);
         event.setBuyPrice(new BigDecimal("100.00"));
         event.setCurrentPrice(new BigDecimal("110.00"));
         event.setCurrentValuation(new BigDecimal("1100.00"));
         event.setGainOrLossAmount(new BigDecimal("100.00"));
-        event.setGainOrLossPercent(limit);
+        event.setGainOrLossPercent(changePct);
         event.setBreachType(breachType);
-        event.setThresholdLimitPercent(limit);
-        event.setTriggeredAt(LocalDateTime.now());
+        event.setThresholdLimitPercent(changePct);
+        event.setTriggeredAt(triggeredAt);
         return event;
     }
 }

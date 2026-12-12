@@ -102,6 +102,19 @@ public class AlertThresholdServiceImpl implements AlertThresholdService {
                     return new ResourceNotFoundException("No threshold found for user '" + normalizedUser + "' and stockId '" + stockId + "'");
                 });
 
+        return applyUpdate(normalizedUser, existing, request);
+    }
+
+    @Override
+    public ThresholdResponse updateThresholdByTicker(String userId, String tickerSymbol, UpdateThresholdRequest request) {
+        String normalizedUser = ThresholdHelper.normalizeUserId(userId);
+        logger.debug("Executing updateThresholdByTicker: userId='{}', ticker='{}'", normalizedUser, tickerSymbol);
+
+        AlertThreshold existing = resolveExistingByTicker(normalizedUser, tickerSymbol);
+        return applyUpdate(normalizedUser, existing, request);
+    }
+
+    private ThresholdResponse applyUpdate(String normalizedUser, AlertThreshold existing, UpdateThresholdRequest request) {
         if (request.getUpperThresholdPercent() == null
                 && request.getLowerThresholdPercent() == null
                 && request.getStatus() == null) {
@@ -137,7 +150,7 @@ public class AlertThresholdServiceImpl implements AlertThresholdService {
         AlertThreshold updated = thresholdRepository.save(existing);
 
         auditLogger.info("ACTION=UPDATE_THRESHOLD | STATUS=SUCCESS | userId='{}' | stockId={} | ticker='{}' | oldStatus={} | newStatus={} | oldUpper={}% | oldLower={}% | newUpper={}% | newLower={}% | thresholdId={}",
-                normalizedUser, stockId, updated.getTickerSymbol(), oldStatus, updated.getStatus(), oldUpper, oldLower,
+                normalizedUser, updated.getStockId(), updated.getTickerSymbol(), oldStatus, updated.getStatus(), oldUpper, oldLower,
                 updated.getUpperThresholdPercent(), updated.getLowerThresholdPercent(), updated.getId());
 
         String msg = buildStatusMessage("updated", updated);
@@ -182,6 +195,16 @@ public class AlertThresholdServiceImpl implements AlertThresholdService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public ThresholdResponse getThresholdByUserAndTicker(String userId, String tickerSymbol) {
+        String normalizedUser = ThresholdHelper.normalizeUserId(userId);
+        logger.debug("Executing getThresholdByUserAndTicker: userId='{}', ticker='{}'", normalizedUser, tickerSymbol);
+
+        AlertThreshold threshold = resolveExistingByTicker(normalizedUser, tickerSymbol);
+        return thresholdMapper.toResponse(threshold, buildStatusMessage("retrieved", threshold));
+    }
+
+    @Override
     public DeleteThresholdResponse deleteThreshold(String userId, Long stockId) {
         String normalizedUser = ThresholdHelper.normalizeUserId(userId);
 
@@ -195,23 +218,52 @@ public class AlertThresholdServiceImpl implements AlertThresholdService {
                             "No threshold found for user '" + normalizedUser + "' and stockId '" + stockId + "'");
                 });
 
+        return performDelete(normalizedUser, existing);
+    }
+
+    @Override
+    public DeleteThresholdResponse deleteThresholdByTicker(String userId, String tickerSymbol) {
+        String normalizedUser = ThresholdHelper.normalizeUserId(userId);
+        logger.debug("Executing deleteThresholdByTicker: userId='{}', ticker='{}'", normalizedUser, tickerSymbol);
+
+        AlertThreshold existing = resolveExistingByTicker(normalizedUser, tickerSymbol);
+        return performDelete(normalizedUser, existing);
+    }
+
+    private DeleteThresholdResponse performDelete(String normalizedUser, AlertThreshold existing) {
         thresholdRepository.delete(existing);
 
         auditLogger.info("ACTION=DELETE_THRESHOLD | STATUS=SUCCESS | userId='{}' | stockId={} | ticker='{}' | deletedThresholdId={}",
-                normalizedUser, stockId, existing.getTickerSymbol(), existing.getId());
+                normalizedUser, existing.getStockId(), existing.getTickerSymbol(), existing.getId());
 
         String msg = String.format(
                 "Threshold deleted successfully for user '%s' and ticker '%s' (stockId=%d).",
-                normalizedUser, existing.getTickerSymbol(), stockId);
+                normalizedUser, existing.getTickerSymbol(), existing.getStockId());
 
         return new DeleteThresholdResponse(
                 msg,
                 existing.getId(),
                 normalizedUser,
-                stockId,
+                existing.getStockId(),
                 existing.getTickerSymbol(),
                 LocalDateTime.now()
         );
+    }
+
+    private AlertThreshold resolveExistingByTicker(String normalizedUser, String tickerSymbol) {
+        String normalizedTicker = ThresholdHelper.normalizeTickerSymbol(tickerSymbol);
+        return thresholdRepository.findByUserIdAndTickerSymbol(normalizedUser, normalizedTicker)
+                .orElseGet(() -> {
+                    PortfolioServiceClient.StockInfo stockInfo =
+                            portfolioServiceClient.resolveRequiredStockByTicker(normalizedTicker);
+                    return thresholdRepository.findByUserIdAndStockId(normalizedUser, stockInfo.id())
+                            .orElseThrow(() -> {
+                                logger.warn("Threshold record not found: userId='{}', ticker='{}' (stockId={})",
+                                        normalizedUser, normalizedTicker, stockInfo.id());
+                                return new ResourceNotFoundException(
+                                        "No threshold found for user '" + normalizedUser + "' and ticker '" + normalizedTicker + "'");
+                            });
+                });
     }
 
     private String buildStatusMessage(String action, AlertThreshold entity) {

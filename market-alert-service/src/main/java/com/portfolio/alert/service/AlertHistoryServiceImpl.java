@@ -2,165 +2,339 @@ package com.portfolio.alert.service;
 
 import com.portfolio.alert.dto.AlertHistoryResponse;
 import com.portfolio.alert.dto.ThresholdAlertEvent;
-import com.portfolio.alert.dto.UpdateAlertHistoryRequest;
 import com.portfolio.alert.dto.UserAlertHistoryResponse;
 import com.portfolio.alert.entity.AlertHistory;
 import com.portfolio.alert.entity.AlertType;
-import com.portfolio.alert.exception.InvalidThresholdException;
 import com.portfolio.alert.exception.ResourceNotFoundException;
 import com.portfolio.alert.repository.AlertHistoryRepository;
 import com.portfolio.alert.util.ThresholdHelper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedDeque;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Service managing triggered alert history rows (up to 2 rows per user+stock: UPPER & LOWER)
- * recorded once a real alert email has been dispatched.
+ * Dispatched Alerts History service persisted in `alert_history`
+ * (`is_cleared`: 0/false = show in Alert History, 1/true = cleared).
  */
 @Service
-@Transactional
 public class AlertHistoryServiceImpl implements AlertHistoryService {
 
     private static final Logger logger = LoggerFactory.getLogger(AlertHistoryServiceImpl.class);
     private static final Logger auditLogger = LoggerFactory.getLogger("AUDIT_LOGGER");
-    private static final String DEFAULT_STATUS = "TRIGGERED";
+    private static final int MAX_HISTORY_PER_USER = 1000;
+    private static final long SSE_TIMEOUT_MS = 30L * 60L * 1000L;
+    private static final DateTimeFormatter DISPLAY_TIME_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy, HH:mm:ss");
 
     private final AlertHistoryRepository alertHistoryRepository;
+    private final AtomicLong idSequence = new AtomicLong(1L);
+    private final Map<String, Deque<AlertHistoryResponse>> historyByUser = new ConcurrentHashMap<>();
+    private final Map<String, CopyOnWriteArrayList<SseEmitter>> emittersByUser = new ConcurrentHashMap<>();
 
+    public AlertHistoryServiceImpl() {
+        this(null);
+    }
+
+    @Autowired
     public AlertHistoryServiceImpl(AlertHistoryRepository alertHistoryRepository) {
         this.alertHistoryRepository = alertHistoryRepository;
     }
 
     @Override
+    @Transactional
     public AlertHistoryResponse recordTriggeredAlert(ThresholdAlertEvent event) {
-        if (event == null || event.getUserId() == null || event.getStockId() == null) {
-            logger.warn("Skipping alert history record - missing event/userId/stockId");
+        if (event == null || event.getUserId() == null || event.getUserId().isBlank()) {
+            logger.warn("Skipping dispatched alert history - missing event or userId");
             return null;
         }
 
         String normalizedUser = ThresholdHelper.normalizeUserId(event.getUserId());
         String normalizedTicker = ThresholdHelper.normalizeTickerSymbol(event.getTickerSymbol());
         AlertType alertType = resolveAlertType(event.getBreachType());
+        LocalDateTime triggeredAt = event.getTriggeredAt() != null ? event.getTriggeredAt() : LocalDateTime.now();
 
-        AlertHistory history = alertHistoryRepository
-                .findByUserIdAndStockIdAndAlertType(normalizedUser, event.getStockId(), alertType)
-                .orElseGet(AlertHistory::new);
-
-        history.setThresholdId(event.getThresholdId());
-        history.setUserId(normalizedUser);
-        history.setStockId(event.getStockId());
-        history.setTickerSymbol(normalizedTicker);
-        history.setAlertType(alertType);
-        history.setThresholdPercent(event.getThresholdLimitPercent() != null
+        BigDecimal movePercent = resolveMovePercent(event);
+        BigDecimal thresholdPct = event.getThresholdLimitPercent() != null
                 ? event.getThresholdLimitPercent().setScale(2, RoundingMode.HALF_UP)
-                : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
-        history.setStatus(DEFAULT_STATUS);
-        history.setTriggeredPrice(event.getCurrentPrice());
-        history.setBuyPrice(event.getBuyPrice());
-        history.setQuantity(event.getQuantity());
-        history.setCurrentValuation(event.getCurrentValuation());
-        history.setGainOrLossAmount(event.getGainOrLossAmount());
-        history.setGainOrLossPercent(event.getGainOrLossPercent());
-        history.setTriggeredAt(event.getTriggeredAt() != null ? event.getTriggeredAt() : LocalDateTime.now());
+                : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        String formattedMessage = buildAlertMessage(alertType, normalizedTicker, movePercent);
 
-        AlertHistory saved = alertHistoryRepository.save(history);
+        AlertHistory entity = new AlertHistory();
+        entity.setThresholdId(event.getThresholdId());
+        entity.setUserId(normalizedUser);
+        entity.setStockId(event.getStockId());
+        entity.setTickerSymbol(normalizedTicker);
+        entity.setAlertType(alertType);
+        entity.setAlertTypeLabel(alertType.getLabel());
+        entity.setThresholdPercent(thresholdPct);
+        entity.setStatus("DISPATCHED");
+        entity.setMessage(formattedMessage);
+        entity.setTriggeredPrice(event.getCurrentPrice());
+        entity.setBuyPrice(event.getBuyPrice());
+        entity.setQuantity(event.getQuantity());
+        entity.setCurrentValuation(event.getCurrentValuation());
+        entity.setGainOrLossAmount(event.getGainOrLossAmount());
+        entity.setGainOrLossPercent(movePercent);
+        entity.setIsCleared(false);
+        entity.setTriggeredAt(triggeredAt);
 
-        auditLogger.info("ACTION=ALERT_HISTORY_RECORDED | STATUS=SUCCESS | historyId={} | thresholdId={} | userId='{}' | stockId={} | ticker='{}' | alertType={} | threshold={}%",
-                saved.getId(), saved.getThresholdId(), saved.getUserId(), saved.getStockId(),
-                saved.getTickerSymbol(), saved.getAlertType(), saved.getThresholdPercent());
+        AlertHistoryResponse item;
+        if (alertHistoryRepository != null) {
+            AlertHistory saved = alertHistoryRepository.save(entity);
+            AlertHistory effective = saved != null ? saved : entity;
+            if (effective.getId() == null) {
+                effective.setId(idSequence.getAndIncrement());
+            }
+            item = toResponse(effective);
+        } else {
+            entity.setId(idSequence.getAndIncrement());
+            item = toResponse(entity);
+            Deque<AlertHistoryResponse> deque = historyByUser.computeIfAbsent(
+                    normalizedUser, k -> new ConcurrentLinkedDeque<>());
+            deque.addFirst(item);
+            while (deque.size() > MAX_HISTORY_PER_USER) {
+                deque.pollLast();
+            }
+        }
 
-        return toResponse(saved);
+        auditLogger.info("ACTION=DISPATCHED_ALERT_RECORDED | STATUS=SUCCESS | id={} | userId='{}' | alertType={} | message='{}'",
+                item.getId(), normalizedUser, alertType, formattedMessage);
+
+        broadcastToSubscribers(normalizedUser, item);
+        return item;
     }
 
     @Override
     @Transactional(readOnly = true)
     public UserAlertHistoryResponse getAlertHistoryByUser(String userId) {
         String normalizedUser = ThresholdHelper.normalizeUserId(userId);
-        List<AlertHistoryResponse> rows = alertHistoryRepository
-                .findByUserIdOrderByTriggeredAtDesc(normalizedUser)
-                .stream()
-                .map(this::toResponse)
-                .collect(Collectors.toList());
+        List<AlertHistoryResponse> items = new ArrayList<>();
 
-        String message = rows.isEmpty()
-                ? String.format("No triggered alerts found for user '%s'.", normalizedUser)
-                : String.format("Retrieved %d triggered alert(s) for user '%s'.", rows.size(), normalizedUser);
+        if (alertHistoryRepository != null) {
+            List<AlertHistory> rows = alertHistoryRepository
+                    .findByUserIdAndIsClearedFalseOrderByTriggeredAtDesc(normalizedUser);
+            for (AlertHistory row : rows) {
+                items.add(toResponse(row));
+            }
+        } else {
+            Deque<AlertHistoryResponse> deque = historyByUser.get(normalizedUser);
+            if (deque != null) {
+                items.addAll(deque);
+            }
+        }
 
-        return new UserAlertHistoryResponse(message, normalizedUser, rows.size(), rows);
+        String message = items.isEmpty()
+                ? String.format("No dispatched alerts yet for user '%s'.", normalizedUser)
+                : String.format("Retrieved %d dispatched alert(s) for user '%s'.", items.size(), normalizedUser);
+
+        return new UserAlertHistoryResponse(message, normalizedUser, items.size(), items);
     }
 
     @Override
-    @Transactional(readOnly = true)
-    public UserAlertHistoryResponse getAlertHistoryByUserAndStock(String userId, Long stockId) {
+    public SseEmitter subscribe(String userId) {
         String normalizedUser = ThresholdHelper.normalizeUserId(userId);
-        List<AlertHistoryResponse> rows = alertHistoryRepository
-                .findByUserIdAndStockIdOrderByAlertTypeAsc(normalizedUser, stockId)
-                .stream()
-                .map(this::toResponse)
-                .collect(Collectors.toList());
+        SseEmitter emitter = new SseEmitter(SSE_TIMEOUT_MS);
 
-        String message = rows.isEmpty()
-                ? String.format("No triggered alerts found for user '%s' and stockId=%d.", normalizedUser, stockId)
-                : String.format("Retrieved %d triggered alert(s) for user '%s' and stockId=%d.",
-                        rows.size(), normalizedUser, stockId);
+        CopyOnWriteArrayList<SseEmitter> list = emittersByUser.computeIfAbsent(
+                normalizedUser, k -> new CopyOnWriteArrayList<>());
+        list.add(emitter);
 
-        return new UserAlertHistoryResponse(message, normalizedUser, rows.size(), rows);
+        Runnable cleanup = () -> list.remove(emitter);
+        emitter.onCompletion(cleanup);
+        emitter.onTimeout(cleanup);
+        emitter.onError(ex -> cleanup.run());
+
+        try {
+            emitter.send(SseEmitter.event()
+                    .name("connected")
+                    .data("Subscribed to dispatched alerts for " + normalizedUser));
+            emitter.send(SseEmitter.event()
+                    .name("initial-alerts")
+                    .data(getAlertHistoryByUser(normalizedUser)));
+        } catch (IOException ex) {
+            cleanup.run();
+        }
+        return emitter;
     }
 
     @Override
-    public AlertHistoryResponse updateAlertHistory(Long id, UpdateAlertHistoryRequest request) {
-        if (request == null || ((request.getStatus() == null || request.getStatus().isBlank())
-                && request.getThresholdPercent() == null)) {
-            throw new InvalidThresholdException("At least one of status or thresholdPercent must be provided.");
-        }
+    @Transactional
+    public Map<String, Object> clearAlertHistory(String userId) {
+        String normalizedUser = ThresholdHelper.normalizeUserId(userId);
+        Deque<AlertHistoryResponse> removed = historyByUser.remove(normalizedUser);
+        int memoryCleared = removed != null ? removed.size() : 0;
 
-        AlertHistory existing = alertHistoryRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("No alert history record found with id '" + id + "'"));
+        int dbUpdated = alertHistoryRepository != null
+                ? alertHistoryRepository.markAllClearedByUserId(normalizedUser)
+                : 0;
 
-        if (request.getStatus() != null && !request.getStatus().isBlank()) {
-            existing.setStatus(request.getStatus().trim().toUpperCase());
-        }
-        if (request.getThresholdPercent() != null) {
-            existing.setThresholdPercent(request.getThresholdPercent().setScale(2, RoundingMode.HALF_UP));
-        }
-
-        AlertHistory updated = alertHistoryRepository.save(existing);
-
-        auditLogger.info("ACTION=UPDATE_ALERT_HISTORY | STATUS=SUCCESS | historyId={} | userId='{}' | ticker='{}' | newStatus={} | newThreshold={}%",
-                updated.getId(), updated.getUserId(), updated.getTickerSymbol(),
-                updated.getStatus(), updated.getThresholdPercent());
-
-        return toResponse(updated);
-    }
-
-    @Override
-    public Map<String, Object> deleteAlertHistory(Long id) {
-        AlertHistory existing = alertHistoryRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("No alert history record found with id '" + id + "'"));
-
-        alertHistoryRepository.delete(existing);
-
-        auditLogger.info("ACTION=DELETE_ALERT_HISTORY | STATUS=SUCCESS | historyId={} | userId='{}' | ticker='{}' | alertType={}",
-                id, existing.getUserId(), existing.getTickerSymbol(), existing.getAlertType());
+        auditLogger.info("ACTION=CLEAR_ALL_ALERT_HISTORY | STATUS=SUCCESS | userId='{}' | memoryCleared={} | dbUpdated={}",
+                normalizedUser, memoryCleared, dbUpdated);
 
         return Map.of(
-                "message", "Triggered alert record deleted successfully.",
-                "deletedId", id,
-                "userId", existing.getUserId(),
-                "stockId", existing.getStockId(),
-                "tickerSymbol", existing.getTickerSymbol(),
-                "alertType", existing.getAlertType(),
+                "message", "Cleared all dispatched alert history for user '" + normalizedUser + "'.",
+                "userId", normalizedUser,
+                "clearedCount", memoryCleared,
+                "dbUpdatedCount", dbUpdated,
+                "isCleared", 1,
                 "timestamp", LocalDateTime.now()
         );
+    }
+
+    @Override
+    @Transactional
+    public Map<String, Object> deleteAlertHistoryByTicker(String userId, String tickerSymbol, AlertType alertType) {
+        String normalizedUser = ThresholdHelper.normalizeUserId(userId);
+        String normalizedTicker = ThresholdHelper.normalizeTickerSymbol(tickerSymbol);
+
+        int memoryRemoved = 0;
+        Deque<AlertHistoryResponse> deque = historyByUser.get(normalizedUser);
+        if (deque != null) {
+            Iterator<AlertHistoryResponse> it = deque.iterator();
+            while (it.hasNext()) {
+                AlertHistoryResponse item = it.next();
+                boolean tickerMatches = normalizedTicker.equalsIgnoreCase(item.getTickerSymbol());
+                boolean typeMatches = alertType == null || alertType == item.getAlertType();
+                if (tickerMatches && typeMatches) {
+                    it.remove();
+                    memoryRemoved++;
+                }
+            }
+        }
+
+        int dbUpdated = 0;
+        if (alertHistoryRepository != null) {
+            if (alertType != null) {
+                dbUpdated = alertHistoryRepository.markClearedByUserIdAndTickerAndAlertType(
+                        normalizedUser, normalizedTicker, alertType);
+            } else {
+                dbUpdated = alertHistoryRepository.markClearedByUserIdAndTicker(
+                        normalizedUser, normalizedTicker);
+            }
+        }
+
+        if (memoryRemoved == 0 && dbUpdated == 0) {
+            String typeDesc = alertType != null ? alertType.name() + " " : "";
+            throw new ResourceNotFoundException(
+                    "No active " + typeDesc + "alert history found for user '" + normalizedUser + "' and ticker '" + normalizedTicker + "'");
+        }
+
+        auditLogger.info("ACTION=CLEAR_ALERT_HISTORY_BY_TICKER | STATUS=SUCCESS | userId='{}' | ticker='{}' | alertType={} | memoryRemoved={} | dbUpdated={}",
+                normalizedUser, normalizedTicker, alertType, memoryRemoved, dbUpdated);
+
+        return Map.of(
+                "message", "Updated alert history (is_cleared=1) for ticker '" + normalizedTicker + "' successfully.",
+                "userId", normalizedUser,
+                "tickerSymbol", normalizedTicker,
+                "alertType", alertType != null ? alertType.name() : "ALL",
+                "memoryRemovedCount", memoryRemoved,
+                "dbUpdatedCount", dbUpdated,
+                "isCleared", 1,
+                "timestamp", LocalDateTime.now()
+        );
+    }
+
+    @Override
+    @Transactional
+    public Map<String, Object> clearAlertHistoryById(String userId, Long historyId) {
+        String normalizedUser = ThresholdHelper.normalizeUserId(userId);
+        int dbUpdated = alertHistoryRepository != null
+                ? alertHistoryRepository.markClearedByIdAndUserId(historyId, normalizedUser)
+                : 0;
+
+        if (dbUpdated == 0) {
+            throw new ResourceNotFoundException(
+                    "No active alert history found for user '" + normalizedUser + "' and id=" + historyId);
+        }
+
+        auditLogger.info("ACTION=CLEAR_ALERT_HISTORY_BY_ID | STATUS=SUCCESS | userId='{}' | historyId={} | dbUpdated={}",
+                normalizedUser, historyId, dbUpdated);
+
+        return Map.of(
+                "message", "Updated alert history (is_cleared=1) for id=" + historyId + " successfully.",
+                "userId", normalizedUser,
+                "id", historyId,
+                "dbUpdatedCount", dbUpdated,
+                "isCleared", 1,
+                "timestamp", LocalDateTime.now()
+        );
+    }
+
+    private AlertHistoryResponse toResponse(AlertHistory entity) {
+        AlertHistoryResponse item = new AlertHistoryResponse();
+        item.setId(entity.getId());
+        item.setThresholdId(entity.getThresholdId());
+        item.setUserId(entity.getUserId());
+        item.setStockId(entity.getStockId());
+        item.setTickerSymbol(entity.getTickerSymbol());
+        item.setAlertType(entity.getAlertType());
+        item.setAlertTypeLabel(entity.getAlertTypeLabel() != null
+                ? entity.getAlertTypeLabel()
+                : (entity.getAlertType() != null ? entity.getAlertType().getLabel() : null));
+        item.setThresholdPercent(entity.getThresholdPercent());
+        item.setStatus(entity.getStatus());
+        item.setMessage(entity.getMessage());
+        item.setTriggeredPrice(entity.getTriggeredPrice());
+        item.setBuyPrice(entity.getBuyPrice());
+        item.setQuantity(entity.getQuantity());
+        item.setCurrentValuation(entity.getCurrentValuation());
+        item.setGainOrLossAmount(entity.getGainOrLossAmount());
+        item.setGainOrLossPercent(entity.getGainOrLossPercent());
+        item.setTriggeredAt(entity.getTriggeredAt());
+        item.setDisplayTimestamp(entity.getTriggeredAt() != null
+                ? entity.getTriggeredAt().format(DISPLAY_TIME_FORMAT)
+                : null);
+        item.setIsCleared(entity.isCleared());
+        return item;
+    }
+
+    private void broadcastToSubscribers(String userId, AlertHistoryResponse item) {
+        CopyOnWriteArrayList<SseEmitter> subscribers = emittersByUser.get(userId);
+        if (subscribers == null || subscribers.isEmpty()) {
+            return;
+        }
+        for (SseEmitter emitter : subscribers) {
+            try {
+                emitter.send(SseEmitter.event()
+                        .name("dispatched-alert")
+                        .data(item));
+            } catch (Exception ex) {
+                subscribers.remove(emitter);
+            }
+        }
+    }
+
+    private String buildAlertMessage(AlertType alertType, String ticker, BigDecimal absPercent) {
+        String directionWord = alertType == AlertType.LOWER ? "down" : "up";
+        return String.format("%s Threshold Breached! %s is %s %s%%",
+                alertType.name(), ticker, directionWord, absPercent);
+    }
+
+    private BigDecimal resolveMovePercent(ThresholdAlertEvent event) {
+        BigDecimal raw = event.getGainOrLossPercent() != null
+                ? event.getGainOrLossPercent()
+                : event.getThresholdLimitPercent();
+        if (raw == null) {
+            return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        }
+        return raw.abs().setScale(2, RoundingMode.HALF_UP);
     }
 
     private AlertType resolveAlertType(String breachType) {
@@ -168,28 +342,5 @@ public class AlertHistoryServiceImpl implements AlertHistoryService {
             return AlertType.LOWER;
         }
         return AlertType.UPPER;
-    }
-
-    private AlertHistoryResponse toResponse(AlertHistory entity) {
-        AlertHistoryResponse dto = new AlertHistoryResponse();
-        dto.setId(entity.getId());
-        dto.setThresholdId(entity.getThresholdId());
-        dto.setUserId(entity.getUserId());
-        dto.setStockId(entity.getStockId());
-        dto.setTickerSymbol(entity.getTickerSymbol());
-        dto.setAlertType(entity.getAlertType());
-        dto.setAlertTypeLabel(entity.getAlertType() != null ? entity.getAlertType().getLabel() : null);
-        dto.setThresholdPercent(entity.getThresholdPercent());
-        dto.setStatus(entity.getStatus());
-        dto.setTriggeredPrice(entity.getTriggeredPrice());
-        dto.setBuyPrice(entity.getBuyPrice());
-        dto.setQuantity(entity.getQuantity());
-        dto.setCurrentValuation(entity.getCurrentValuation());
-        dto.setGainOrLossAmount(entity.getGainOrLossAmount());
-        dto.setGainOrLossPercent(entity.getGainOrLossPercent());
-        dto.setTriggeredAt(entity.getTriggeredAt());
-        dto.setCreatedAt(entity.getCreatedAt());
-        dto.setUpdatedAt(entity.getUpdatedAt());
-        return dto;
     }
 }

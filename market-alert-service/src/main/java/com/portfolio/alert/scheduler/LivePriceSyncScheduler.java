@@ -23,7 +23,7 @@ public class LivePriceSyncScheduler {
         this.livePriceService = livePriceService;
     }
 
-    @Scheduled(fixedDelayString = "${app.external.stock-sync.interval-ms:10000}")
+    @Scheduled(fixedDelayString = "${app.external.stock-sync.interval-ms:1000}")
     public void syncLivePrices() {
         int updated = livePriceService.syncFromExternalApi().size();
         if (updated > 0) {

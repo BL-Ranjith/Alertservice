@@ -8,9 +8,15 @@ public interface AlertThresholdService {
 
     ThresholdResponse updateThreshold(String userId, Long stockId, UpdateThresholdRequest request);
 
+    ThresholdResponse updateThresholdByTicker(String userId, String tickerSymbol, UpdateThresholdRequest request);
+
     UserThresholdsResponse getThresholdsByUser(String userId);
 
     ThresholdResponse getThresholdByUserAndStock(String userId, Long stockId);
 
+    ThresholdResponse getThresholdByUserAndTicker(String userId, String tickerSymbol);
+
     DeleteThresholdResponse deleteThreshold(String userId, Long stockId);
+
+    DeleteThresholdResponse deleteThresholdByTicker(String userId, String tickerSymbol);
 }

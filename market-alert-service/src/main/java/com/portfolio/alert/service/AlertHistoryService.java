@@ -2,8 +2,9 @@ package com.portfolio.alert.service;
 
 import com.portfolio.alert.dto.AlertHistoryResponse;
 import com.portfolio.alert.dto.ThresholdAlertEvent;
-import com.portfolio.alert.dto.UpdateAlertHistoryRequest;
 import com.portfolio.alert.dto.UserAlertHistoryResponse;
+import com.portfolio.alert.entity.AlertType;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.Map;
 
@@ -13,9 +14,11 @@ public interface AlertHistoryService {
 
     UserAlertHistoryResponse getAlertHistoryByUser(String userId);
 
-    UserAlertHistoryResponse getAlertHistoryByUserAndStock(String userId, Long stockId);
+    SseEmitter subscribe(String userId);
 
-    AlertHistoryResponse updateAlertHistory(Long id, UpdateAlertHistoryRequest request);
+    Map<String, Object> clearAlertHistory(String userId);
 
-    Map<String, Object> deleteAlertHistory(Long id);
+    Map<String, Object> deleteAlertHistoryByTicker(String userId, String tickerSymbol, AlertType alertType);
+
+    Map<String, Object> clearAlertHistoryById(String userId, Long historyId);
 }

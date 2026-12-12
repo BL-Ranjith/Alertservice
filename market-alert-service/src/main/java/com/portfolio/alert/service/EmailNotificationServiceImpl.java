@@ -97,7 +97,7 @@ public class EmailNotificationServiceImpl implements EmailNotificationService {
             auditLogger.info("ACTION=ALERT_EMAIL_SENT | STATUS=SUCCESS | eventId='{}' | to='{}' | ticker='{}' | breachType={} | change={}%",
                     event.getEventId(), event.getRecipientEmail(), event.getTickerSymbol(),
                     event.getBreachType(), event.getGainOrLossPercent());
-            if (alertHistoryService != null && event.getThresholdId() != null) {
+            if (alertHistoryService != null) {
                 try {
                     alertHistoryService.recordTriggeredAlert(event);
                 } catch (Exception historyEx) {
