@@ -2,6 +2,8 @@ package com.portfolio.alert.service;
 
 import com.portfolio.alert.dto.*;
 
+import java.util.Map;
+
 public interface AlertThresholdService {
 
     ThresholdResponse setThreshold(CreateThresholdRequest request);
@@ -19,4 +21,6 @@ public interface AlertThresholdService {
     DeleteThresholdResponse deleteThreshold(String userId, Long stockId);
 
     DeleteThresholdResponse deleteThresholdByTicker(String userId, String tickerSymbol);
+
+    Map<String, Object> deleteAllThresholdsByUser(String userId);
 }

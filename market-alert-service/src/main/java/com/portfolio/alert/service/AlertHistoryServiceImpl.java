@@ -11,6 +11,7 @@ import com.portfolio.alert.util.ThresholdHelper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
@@ -82,14 +83,21 @@ public class AlertHistoryServiceImpl implements AlertHistoryService {
                 ? event.getThresholdLimitPercent().setScale(2, RoundingMode.HALF_UP)
                 : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
         String formattedMessage = buildAlertMessage(alertType, normalizedTicker, movePercent);
+        if (formattedMessage.length() > 500) {
+            formattedMessage = formattedMessage.substring(0, 500);
+        }
 
-        AlertHistory existingRow = (alertHistoryRepository != null
-                && event.getEventId() != null && !event.getEventId().isBlank())
-                ? alertHistoryRepository.findFirstByEventId(event.getEventId()).orElse(null)
-                : null;
+        boolean isNewRow = true;
+        AlertHistory entity = new AlertHistory();
+        if (alertHistoryRepository != null
+                && event.getEventId() != null && !event.getEventId().isBlank()) {
+            AlertHistory existingRow = alertHistoryRepository.findFirstByEventId(event.getEventId()).orElse(null);
+            if (existingRow != null) {
+                entity = existingRow;
+                isNewRow = false;
+            }
+        }
 
-        boolean isNewRow = (existingRow == null);
-        AlertHistory entity = existingRow != null ? existingRow : new AlertHistory();
         if (isNewRow) {
             entity.setEventId(event.getEventId());
             entity.setThresholdId(event.getThresholdId());
@@ -113,32 +121,47 @@ public class AlertHistoryServiceImpl implements AlertHistoryService {
 
         AlertHistoryResponse item;
         if (alertHistoryRepository != null) {
-            AlertHistory saved = alertHistoryRepository.save(entity);
-            AlertHistory effective = saved != null ? saved : entity;
-            if (effective.getId() == null) {
-                effective.setId(idSequence.getAndIncrement());
+            try {
+                AlertHistory saved = alertHistoryRepository.save(entity);
+                AlertHistory effective = saved != null ? saved : entity;
+                if (effective.getId() == null) {
+                    effective.setId(idSequence.getAndIncrement());
+                }
+                item = toResponse(effective);
+            } catch (Exception dbEx) {
+                logger.error("Failed persisting alert_history row for eventId='{}', falling back to in-memory history: {}",
+                        event.getEventId(), dbEx.getMessage(), dbEx);
+                if (entity.getId() == null) {
+                    entity.setId(idSequence.getAndIncrement());
+                }
+                item = toResponse(entity);
+                storeInMemoryHistory(normalizedUser, event.getEventId(), item);
             }
-            item = toResponse(effective);
         } else {
             entity.setId(idSequence.getAndIncrement());
             item = toResponse(entity);
-            Deque<AlertHistoryResponse> deque = historyByUser.computeIfAbsent(
-                    normalizedUser, k -> new ConcurrentLinkedDeque<>());
-            deque.removeIf(existing -> event.getEventId() != null
-                    && event.getEventId().equals(existing.getMessage()));
-            deque.addFirst(item);
-            while (deque.size() > MAX_HISTORY_PER_USER) {
-                deque.pollLast();
-            }
+            storeInMemoryHistory(normalizedUser, event.getEventId(), item);
         }
 
         auditLogger.info("ACTION=DISPATCHED_ALERT_RECORDED | STATUS={} | id={} | userId='{}' | alertType={} | message='{}'",
                 targetStatus, item.getId(), normalizedUser, alertType, formattedMessage);
 
-        if (isNewRow) {
+        if (isNewRow || "DISPATCHED".equalsIgnoreCase(targetStatus)) {
             broadcastToSubscribers(normalizedUser, item);
         }
         return item;
+    }
+
+    private void storeInMemoryHistory(String normalizedUser, String eventId, AlertHistoryResponse item) {
+        Deque<AlertHistoryResponse> deque = historyByUser.computeIfAbsent(
+                normalizedUser, k -> new ConcurrentLinkedDeque<>());
+        if (eventId != null && !eventId.isBlank()) {
+            deque.removeIf(existing -> existing.getId() != null && existing.getId().equals(item.getId()));
+        }
+        deque.addFirst(item);
+        while (deque.size() > MAX_HISTORY_PER_USER) {
+            deque.pollLast();
+        }
     }
 
     @Override
@@ -165,6 +188,16 @@ public class AlertHistoryServiceImpl implements AlertHistoryService {
                     .findByUserIdAndIsClearedFalseOrderByTriggeredAtDesc(normalizedUser);
             for (AlertHistory row : rows) {
                 items.add(toResponse(row));
+            }
+            Deque<AlertHistoryResponse> fallback = historyByUser.get(normalizedUser);
+            if (fallback != null && !fallback.isEmpty()) {
+                for (AlertHistoryResponse memItem : fallback) {
+                    boolean alreadyPresent = items.stream()
+                            .anyMatch(dbItem -> dbItem.getId() != null && dbItem.getId().equals(memItem.getId()));
+                    if (!alreadyPresent) {
+                        items.add(memItem);
+                    }
+                }
             }
         } else {
             Deque<AlertHistoryResponse> deque = historyByUser.get(normalizedUser);
@@ -350,6 +383,24 @@ public class AlertHistoryServiceImpl implements AlertHistoryService {
                         .data(item));
             } catch (Exception ex) {
                 subscribers.remove(emitter);
+            }
+        }
+    }
+
+    @Scheduled(fixedRate = 25000)
+    public void sendSseHeartbeats() {
+        if (emittersByUser.isEmpty()) {
+            return;
+        }
+        for (CopyOnWriteArrayList<SseEmitter> subscribers : emittersByUser.values()) {
+            for (SseEmitter emitter : subscribers) {
+                try {
+                    emitter.send(SseEmitter.event()
+                            .name("heartbeat")
+                            .data("ping"));
+                } catch (Exception ex) {
+                    subscribers.remove(emitter);
+                }
             }
         }
     }

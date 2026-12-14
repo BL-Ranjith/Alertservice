@@ -212,6 +212,26 @@ class AlertHistoryServiceAndControllerTest {
         assertNull(alertHistoryService.recordTriggeredAlert(blankUser));
     }
 
+    @Test
+    @DisplayName("Falls back to in-memory alert history if DB persistence fails so alerts still show")
+    void dbSaveFailure_FallsBackToInMemoryAndAppearsInGet() {
+        ThresholdAlertEvent event = buildEvent(
+                "UPPER_CROSSED", new BigDecimal("15.00"), LocalDateTime.of(2026, 12, 14, 15, 0, 0));
+
+        when(alertHistoryRepository.findFirstByEventId(event.getEventId())).thenReturn(java.util.Optional.empty());
+        when(alertHistoryRepository.save(any(AlertHistory.class))).thenThrow(new RuntimeException("Legacy column error"));
+        when(alertHistoryRepository.findByUserIdAndIsClearedFalseOrderByTriggeredAtDesc("vimalesh@gmail.com"))
+                .thenReturn(List.of());
+
+        AlertHistoryResponse recorded = alertHistoryService.recordTriggeredAlert(event, "TRIGGERED");
+        assertNotNull(recorded);
+        assertEquals("RELIANCE", recorded.getTickerSymbol());
+
+        UserAlertHistoryResponse history = alertHistoryService.getAlertHistoryByUser("vimalesh@gmail.com");
+        assertEquals(1, history.getCount());
+        assertEquals("UPPER Threshold Breached! RELIANCE is up 15.00%", history.getAlerts().get(0).getMessage());
+    }
+
     private ThresholdAlertEvent buildEvent(String breachType, BigDecimal changePct, LocalDateTime triggeredAt) {
         ThresholdAlertEvent event = new ThresholdAlertEvent();
         event.setEventId("evt-" + breachType);

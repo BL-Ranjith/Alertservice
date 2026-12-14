@@ -14,6 +14,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
+
 @RestController
 @RequestMapping("/api/" + ApiConstants.API_VERSION + "/alerts/thresholds")
 @Tag(name = "Alert Thresholds (US8)", description = "Create, update, view, and delete user stock alert thresholds")
@@ -145,6 +147,26 @@ public class AlertThresholdController {
         DeleteThresholdResponse response = isNumericId(stockOrTicker)
                 ? thresholdService.deleteThreshold(userId, Long.parseLong(stockOrTicker))
                 : thresholdService.deleteThresholdByTicker(userId, stockOrTicker);
+
+        logger.info("Completed REST DELETE [{}] with status=200 OK in {}ms",
+                httpRequest.getRequestURI(), System.currentTimeMillis() - startTime);
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Delete all alert thresholds for a user (used when user deletes all holdings in portfolio-service).
+     */
+    @DeleteMapping("/users/{userId}")
+    public ResponseEntity<Map<String, Object>> deleteAllThresholdsByUser(
+            @PathVariable String userId,
+            HttpServletRequest httpRequest) {
+        long startTime = System.currentTimeMillis();
+        MDC.put(CorrelationIdFilter.MDC_USER_ID_KEY, userId);
+
+        logger.info("Incoming REST DELETE [{}] for all thresholds of user='{}'",
+                httpRequest.getRequestURI(), userId);
+
+        Map<String, Object> response = thresholdService.deleteAllThresholdsByUser(userId);
 
         logger.info("Completed REST DELETE [{}] with status=200 OK in {}ms",
                 httpRequest.getRequestURI(), System.currentTimeMillis() - startTime);

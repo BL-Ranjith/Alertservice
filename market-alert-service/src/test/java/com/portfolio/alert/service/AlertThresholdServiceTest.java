@@ -23,6 +23,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -401,5 +402,39 @@ class AlertThresholdServiceTest {
         DeleteThresholdResponse deleted = thresholdService.deleteThresholdByTicker("user123@example.com", "RELIANCE");
         assertEquals(10L, deleted.getStockId());
         verify(thresholdRepository, times(1)).delete(sampleThreshold);
+    }
+
+    @Test
+    @DisplayName("US8: getThresholdsByUser prunes orphan thresholds removed from portfolio-service")
+    void getThresholdsByUser_PrunesOrphanThresholds() {
+        AlertThreshold orphanThreshold = new AlertThreshold(
+                2L, "user123@example.com", 20L, "TCS",
+                new BigDecimal("12.00"), new BigDecimal("-6.00"),
+                LocalDateTime.now(), LocalDateTime.now());
+        PortfolioServiceClient.HoldingInfo activeHolding = new PortfolioServiceClient.HoldingInfo(
+                100L, 10L, "RELIANCE", "Reliance Industries Ltd", "NSE", "Energy", 5, new BigDecimal("2000.00"));
+
+        when(thresholdRepository.findByUserId("user123@example.com"))
+                .thenReturn(List.of(sampleThreshold, orphanThreshold));
+        when(portfolioServiceClient.fetchUserHoldingsIfReachable("user123@example.com"))
+                .thenReturn(Optional.of(List.of(activeHolding)));
+
+        UserThresholdsResponse response = thresholdService.getThresholdsByUser("user123@example.com");
+
+        assertEquals(1, response.getCount());
+        assertEquals("RELIANCE", response.getThresholds().get(0).getTickerSymbol());
+        verify(thresholdRepository, times(1)).delete(orphanThreshold);
+        verify(thresholdRepository, never()).delete(sampleThreshold);
+    }
+
+    @Test
+    @DisplayName("US8: deleteAllThresholdsByUser removes all user thresholds cleanly")
+    void deleteAllThresholdsByUser_DeletesAll() {
+        when(thresholdRepository.findByUserId("user123@example.com")).thenReturn(List.of(sampleThreshold));
+
+        Map<String, Object> result = thresholdService.deleteAllThresholdsByUser("user123@example.com");
+
+        assertEquals(1, result.get("deletedCount"));
+        verify(thresholdRepository, times(1)).deleteByUserId("user123@example.com");
     }
 }

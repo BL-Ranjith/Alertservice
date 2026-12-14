@@ -129,6 +129,24 @@ public class PortfolioServiceClient {
     }
 
     /**
+     * Fetches holdings from portfolio-service only when reachable; returns Optional.empty() on connection/HTTP error
+     * (used for best-effort cross-DB orphan cleanup without failing threshold reads).
+     */
+    public Optional<List<HoldingInfo>> fetchUserHoldingsIfReachable(String userId) {
+        String normalizedUser = ThresholdHelper.normalizeUserId(userId);
+        if (normalizedUser == null || normalizedUser.isBlank()) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(getUserHoldings(normalizedUser));
+        } catch (Exception ex) {
+            logger.debug("Skipping orphan threshold sync for '{}' while portfolio-service is unavailable: {}",
+                    normalizedUser, ex.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    /**
      * Fetches the user's holdings from portfolio-service (`GET /api/portfolio/holdings` with `X-User-Id`).
      */
     public List<HoldingInfo> getUserHoldings(String userId) {

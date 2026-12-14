@@ -26,4 +26,6 @@ public interface AlertThresholdRepository extends JpaRepository<AlertThreshold, 
     List<AlertThreshold> findByTickerSymbolIgnoreCase(String tickerSymbol);
 
     void deleteByUserIdAndStockId(String userId, Long stockId);
+
+    void deleteByUserId(String userId);
 }

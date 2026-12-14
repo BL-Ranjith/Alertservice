@@ -18,7 +18,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -158,13 +162,15 @@ public class AlertThresholdServiceImpl implements AlertThresholdService {
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public UserThresholdsResponse getThresholdsByUser(String userId) {
         String normalizedUser = ThresholdHelper.normalizeUserId(userId);
         logger.debug("Executing getThresholdsByUser: userId='{}'", normalizedUser);
 
         List<AlertThreshold> list = thresholdRepository.findByUserId(normalizedUser);
         logger.debug("Found {} threshold records for userId='{}'", list.size(), normalizedUser);
+
+        list = pruneOrphanThresholds(normalizedUser, list);
 
         List<ThresholdResponse> responses = list.stream()
                 .map(t -> thresholdMapper.toResponse(t, buildStatusMessage("retrieved", t)))
@@ -175,6 +181,43 @@ public class AlertThresholdServiceImpl implements AlertThresholdService {
                 : String.format("Retrieved %d threshold(s) for user '%s'.", responses.size(), normalizedUser);
 
         return new UserThresholdsResponse(msg, normalizedUser, responses.size(), responses);
+    }
+
+    private List<AlertThreshold> pruneOrphanThresholds(String normalizedUser, List<AlertThreshold> thresholds) {
+        if (thresholds == null || thresholds.isEmpty()) {
+            return thresholds;
+        }
+        Optional<List<PortfolioServiceClient.HoldingInfo>> liveHoldingsOpt =
+                portfolioServiceClient.fetchUserHoldingsIfReachable(normalizedUser);
+        if (liveHoldingsOpt == null || liveHoldingsOpt.isEmpty()) {
+            return thresholds;
+        }
+
+        List<PortfolioServiceClient.HoldingInfo> holdings = liveHoldingsOpt.get();
+        Set<Long> activeStockIds = holdings.stream()
+                .map(PortfolioServiceClient.HoldingInfo::stockId)
+                .filter(id -> id != null)
+                .collect(Collectors.toSet());
+        Set<String> activeTickers = holdings.stream()
+                .map(PortfolioServiceClient.HoldingInfo::tickerSymbol)
+                .filter(t -> t != null && !t.isBlank())
+                .map(t -> t.trim().toUpperCase())
+                .collect(Collectors.toSet());
+
+        List<AlertThreshold> remaining = new ArrayList<>();
+        for (AlertThreshold threshold : thresholds) {
+            boolean matchesStockId = threshold.getStockId() != null && activeStockIds.contains(threshold.getStockId());
+            boolean matchesTicker = threshold.getTickerSymbol() != null
+                    && activeTickers.contains(threshold.getTickerSymbol().trim().toUpperCase());
+            if (matchesStockId || matchesTicker) {
+                remaining.add(threshold);
+            } else {
+                thresholdRepository.delete(threshold);
+                auditLogger.info("ACTION=PRUNE_ORPHAN_THRESHOLD | STATUS=SUCCESS | userId='{}' | stockId={} | ticker='{}' | deletedThresholdId={}",
+                        normalizedUser, threshold.getStockId(), threshold.getTickerSymbol(), threshold.getId());
+            }
+        }
+        return remaining;
     }
 
     @Override
@@ -228,6 +271,28 @@ public class AlertThresholdServiceImpl implements AlertThresholdService {
 
         AlertThreshold existing = resolveExistingByTicker(normalizedUser, tickerSymbol);
         return performDelete(normalizedUser, existing);
+    }
+
+    @Override
+    public Map<String, Object> deleteAllThresholdsByUser(String userId) {
+        String normalizedUser = ThresholdHelper.normalizeUserId(userId);
+        logger.debug("Executing deleteAllThresholdsByUser: userId='{}'", normalizedUser);
+
+        List<AlertThreshold> existing = thresholdRepository.findByUserId(normalizedUser);
+        int deletedCount = existing.size();
+        if (deletedCount > 0) {
+            thresholdRepository.deleteByUserId(normalizedUser);
+        }
+
+        auditLogger.info("ACTION=DELETE_ALL_THRESHOLDS | STATUS=SUCCESS | userId='{}' | deletedCount={}",
+                normalizedUser, deletedCount);
+
+        return Map.of(
+                "message", "Deleted " + deletedCount + " threshold(s) for user '" + normalizedUser + "'.",
+                "userId", normalizedUser,
+                "deletedCount", deletedCount,
+                "timestamp", LocalDateTime.now()
+        );
     }
 
     private DeleteThresholdResponse performDelete(String normalizedUser, AlertThreshold existing) {

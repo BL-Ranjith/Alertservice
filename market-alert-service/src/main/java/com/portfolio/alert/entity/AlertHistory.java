@@ -45,13 +45,13 @@ public class AlertHistory {
     @Column(name = "alert_type_label", length = 50)
     private String alertTypeLabel;
 
-    @Column(name = "threshold_percent", precision = 6, scale = 2)
+    @Column(name = "threshold_percent", precision = 8, scale = 2)
     private BigDecimal thresholdPercent;
 
     @Column(name = "status", nullable = false, length = 30)
     private String status = "DISPATCHED";
 
-    @Column(name = "message", nullable = false, length = 255)
+    @Column(name = "message", nullable = false, length = 500)
     private String message;
 
     @Column(name = "triggered_price", precision = 15, scale = 2)
@@ -69,7 +69,7 @@ public class AlertHistory {
     @Column(name = "gain_or_loss_amount", precision = 18, scale = 2)
     private BigDecimal gainOrLossAmount;
 
-    @Column(name = "gain_or_loss_percent", precision = 8, scale = 2)
+    @Column(name = "gain_or_loss_percent", precision = 12, scale = 2)
     private BigDecimal gainOrLossPercent;
 
     /**
