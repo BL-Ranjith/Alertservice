@@ -4,14 +4,32 @@ services:
     runtime: docker
     plan: free
     envVars:
-      - key: PORTFOLIO_SERVICE_URL
-        value: https://https://userservice-gcm3.onrender.com
-      - key: EXTERNAL_STOCK_PRICES_URL
-        value: https://https://userservice-gcm3.onrender.com/api/stocks/prices
-      - key: EXTERNAL_STOCK_SYNC_ENABLED
-        value: "true"
-      - key: KAFKA_AUTO_STARTUP
+      - key: JPA_SHOW_SQL
         value: "false"
+      - key: PORTFOLIO_SERVICE_URL
+        value: https://portfolio-service-aka4.onrender.com
+      - key: EXTERNAL_STOCK_PRICES_URL
+        value: https://portfolio-service-aka4.onrender.com/api/stocks/prices
+      - key: EXTERNAL_STOCK_SYNC_ENABLED
+        value: "false"
+      - key: KAFKA_AUTO_STARTUP
+        value: "true"
+      - key: KAFKA_BOOTSTRAP_SERVERS
+        value: kafka-274c0a38-ranjith881997-fab6.c.aivencloud.com:20577
+      - key: KAFKA_TOPIC_STOCK_PRICES
+        value: stock-price-updates
+      - key: KAFKA_CONSUMER_GROUP
+        value: alert-service-group
+      - key: KAFKA_SECURITY_PROTOCOL
+        value: SASL_SSL
+      - key: KAFKA_SASL_MECHANISM
+        value: SCRAM-SHA-256
+      - key: KAFKA_USERNAME
+        sync: false
+      - key: KAFKA_PASSWORD
+        sync: false
+      - key: KAFKA_CA_PATH
+        value: /etc/secrets/ca.pem
       - key: RABBITMQ_AUTO_STARTUP
         value: "true"
       - key: RABBITMQ_HOST
@@ -22,6 +40,10 @@ services:
         sync: false
       - key: RABBITMQ_PASSWORD
         sync: false
+      - key: RABBITMQ_VHOST
+        sync: false
+      - key: RABBITMQ_SSL_ENABLED
+        value: "false"
       - key: SPRING_DATASOURCE_URL
         sync: false
       - key: SPRING_DATASOURCE_USERNAME
