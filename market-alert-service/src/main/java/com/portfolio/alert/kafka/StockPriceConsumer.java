@@ -26,8 +26,8 @@ public class StockPriceConsumer {
     }
 
     @KafkaListener(
-            topics = "${app.kafka.topics.stock-prices:stock-prices}",
-            groupId = "${spring.kafka.consumer.group-id:market-alert-group}"
+            topics = "${app.kafka.topics.stock-prices:stock-price-updates}",
+            groupId = "${spring.kafka.consumer.group-id:alert-service-group}"
     )
     public void consumeStockPrice(StockPriceEvent event) {
         MDC.put(CorrelationIdFilter.MDC_TRACE_ID_KEY, UUID.randomUUID().toString());

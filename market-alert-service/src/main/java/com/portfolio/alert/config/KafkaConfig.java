@@ -12,7 +12,7 @@ import org.springframework.kafka.config.TopicBuilder;
 @Configuration
 public class KafkaConfig {
 
-    @Value("${app.kafka.topics.stock-prices:stock-prices}")
+    @Value("${app.kafka.topics.stock-prices:stock-price-updates}")
     private String stockPricesTopic;
 
     @Bean
