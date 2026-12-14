@@ -162,6 +162,48 @@ class AlertHistoryServiceAndControllerTest {
     }
 
     @Test
+    @DisplayName("Upserts by eventId: TRIGGERED on breach -> DISPATCHED on mail send -> EMAIL_FAILED on mail failure without duplicate rows")
+    void recordAndUpdateStatusByEventId_NoDuplicates() {
+        ThresholdAlertEvent event = buildEvent(
+                "LOWER_CROSSED", new BigDecimal("-6.00"), LocalDateTime.of(2026, 12, 14, 12, 20, 0));
+
+        AlertHistory savedInitial = new AlertHistory();
+        savedInitial.setId(200L);
+        savedInitial.setEventId(event.getEventId());
+        savedInitial.setUserId("vimalesh@gmail.com");
+        savedInitial.setTickerSymbol("RELIANCE");
+        savedInitial.setAlertType(AlertType.LOWER);
+        savedInitial.setStatus("TRIGGERED");
+        savedInitial.setMessage("LOWER Threshold Breached! RELIANCE is down 6.00%");
+        savedInitial.setIsCleared(false);
+        savedInitial.setTriggeredAt(event.getTriggeredAt());
+
+        when(alertHistoryRepository.findFirstByEventId(event.getEventId()))
+                .thenReturn(java.util.Optional.empty())
+                .thenReturn(java.util.Optional.of(savedInitial))
+                .thenReturn(java.util.Optional.of(savedInitial));
+        when(alertHistoryRepository.save(any(AlertHistory.class))).thenAnswer(inv -> {
+            AlertHistory row = inv.getArgument(0);
+            if (row.getId() == null) {
+                row.setId(200L);
+            }
+            return row;
+        });
+
+        AlertHistoryResponse triggered = alertHistoryService.recordTriggeredAlert(event, "TRIGGERED");
+        assertNotNull(triggered);
+        assertEquals("TRIGGERED", triggered.getStatus());
+
+        AlertHistoryResponse dispatched = alertHistoryService.recordTriggeredAlert(event);
+        assertNotNull(dispatched);
+        assertEquals(200L, dispatched.getId());
+        assertEquals("DISPATCHED", dispatched.getStatus());
+
+        alertHistoryService.markEmailFailed(event);
+        assertEquals("EMAIL_FAILED", savedInitial.getStatus());
+    }
+
+    @Test
     @DisplayName("Ignores null event or blank userId safely")
     void invalidInputs_ReturnNull() {
         assertNull(alertHistoryService.recordTriggeredAlert(null));

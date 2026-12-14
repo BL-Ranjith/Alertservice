@@ -12,6 +12,13 @@ public interface AlertHistoryService {
 
     AlertHistoryResponse recordTriggeredAlert(ThresholdAlertEvent event);
 
+    default AlertHistoryResponse recordTriggeredAlert(ThresholdAlertEvent event, String status) {
+        return recordTriggeredAlert(event);
+    }
+
+    default void markEmailFailed(ThresholdAlertEvent event) {
+    }
+
     UserAlertHistoryResponse getAlertHistoryByUser(String userId);
 
     SseEmitter subscribe(String userId);

@@ -60,6 +60,12 @@ public class AlertHistoryServiceImpl implements AlertHistoryService {
     @Override
     @Transactional
     public AlertHistoryResponse recordTriggeredAlert(ThresholdAlertEvent event) {
+        return recordTriggeredAlert(event, "DISPATCHED");
+    }
+
+    @Override
+    @Transactional
+    public AlertHistoryResponse recordTriggeredAlert(ThresholdAlertEvent event, String status) {
         if (event == null || event.getUserId() == null || event.getUserId().isBlank()) {
             logger.warn("Skipping dispatched alert history - missing event or userId");
             return null;
@@ -69,6 +75,7 @@ public class AlertHistoryServiceImpl implements AlertHistoryService {
         String normalizedTicker = ThresholdHelper.normalizeTickerSymbol(event.getTickerSymbol());
         AlertType alertType = resolveAlertType(event.getBreachType());
         LocalDateTime triggeredAt = event.getTriggeredAt() != null ? event.getTriggeredAt() : LocalDateTime.now();
+        String targetStatus = (status != null && !status.isBlank()) ? status : "DISPATCHED";
 
         BigDecimal movePercent = resolveMovePercent(event);
         BigDecimal thresholdPct = event.getThresholdLimitPercent() != null
@@ -76,24 +83,33 @@ public class AlertHistoryServiceImpl implements AlertHistoryService {
                 : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
         String formattedMessage = buildAlertMessage(alertType, normalizedTicker, movePercent);
 
-        AlertHistory entity = new AlertHistory();
-        entity.setThresholdId(event.getThresholdId());
-        entity.setUserId(normalizedUser);
-        entity.setStockId(event.getStockId());
-        entity.setTickerSymbol(normalizedTicker);
-        entity.setAlertType(alertType);
-        entity.setAlertTypeLabel(alertType.getLabel());
-        entity.setThresholdPercent(thresholdPct);
-        entity.setStatus("DISPATCHED");
-        entity.setMessage(formattedMessage);
-        entity.setTriggeredPrice(event.getCurrentPrice());
-        entity.setBuyPrice(event.getBuyPrice());
-        entity.setQuantity(event.getQuantity());
-        entity.setCurrentValuation(event.getCurrentValuation());
-        entity.setGainOrLossAmount(event.getGainOrLossAmount());
-        entity.setGainOrLossPercent(movePercent);
-        entity.setIsCleared(false);
-        entity.setTriggeredAt(triggeredAt);
+        AlertHistory existingRow = (alertHistoryRepository != null
+                && event.getEventId() != null && !event.getEventId().isBlank())
+                ? alertHistoryRepository.findFirstByEventId(event.getEventId()).orElse(null)
+                : null;
+
+        boolean isNewRow = (existingRow == null);
+        AlertHistory entity = existingRow != null ? existingRow : new AlertHistory();
+        if (isNewRow) {
+            entity.setEventId(event.getEventId());
+            entity.setThresholdId(event.getThresholdId());
+            entity.setUserId(normalizedUser);
+            entity.setStockId(event.getStockId());
+            entity.setTickerSymbol(normalizedTicker);
+            entity.setAlertType(alertType);
+            entity.setAlertTypeLabel(alertType.getLabel());
+            entity.setThresholdPercent(thresholdPct);
+            entity.setMessage(formattedMessage);
+            entity.setTriggeredPrice(event.getCurrentPrice());
+            entity.setBuyPrice(event.getBuyPrice());
+            entity.setQuantity(event.getQuantity());
+            entity.setCurrentValuation(event.getCurrentValuation());
+            entity.setGainOrLossAmount(event.getGainOrLossAmount());
+            entity.setGainOrLossPercent(movePercent);
+            entity.setIsCleared(false);
+            entity.setTriggeredAt(triggeredAt);
+        }
+        entity.setStatus(targetStatus);
 
         AlertHistoryResponse item;
         if (alertHistoryRepository != null) {
@@ -108,17 +124,34 @@ public class AlertHistoryServiceImpl implements AlertHistoryService {
             item = toResponse(entity);
             Deque<AlertHistoryResponse> deque = historyByUser.computeIfAbsent(
                     normalizedUser, k -> new ConcurrentLinkedDeque<>());
+            deque.removeIf(existing -> event.getEventId() != null
+                    && event.getEventId().equals(existing.getMessage()));
             deque.addFirst(item);
             while (deque.size() > MAX_HISTORY_PER_USER) {
                 deque.pollLast();
             }
         }
 
-        auditLogger.info("ACTION=DISPATCHED_ALERT_RECORDED | STATUS=SUCCESS | id={} | userId='{}' | alertType={} | message='{}'",
-                item.getId(), normalizedUser, alertType, formattedMessage);
+        auditLogger.info("ACTION=DISPATCHED_ALERT_RECORDED | STATUS={} | id={} | userId='{}' | alertType={} | message='{}'",
+                targetStatus, item.getId(), normalizedUser, alertType, formattedMessage);
 
-        broadcastToSubscribers(normalizedUser, item);
+        if (isNewRow) {
+            broadcastToSubscribers(normalizedUser, item);
+        }
         return item;
+    }
+
+    @Override
+    @Transactional
+    public void markEmailFailed(ThresholdAlertEvent event) {
+        if (alertHistoryRepository == null || event == null
+                || event.getEventId() == null || event.getEventId().isBlank()) {
+            return;
+        }
+        alertHistoryRepository.findFirstByEventId(event.getEventId()).ifPresent(row -> {
+            row.setStatus("EMAIL_FAILED");
+            alertHistoryRepository.save(row);
+        });
     }
 
     @Override

@@ -41,6 +41,8 @@ class LivePriceServiceTest {
     private AlertThresholdRepository alertThresholdRepository;
     @Mock
     private AlertEventProducer alertEventProducer;
+    @Mock
+    private AlertHistoryService alertHistoryService;
 
     private LivePriceServiceImpl livePriceService;
 
@@ -50,7 +52,8 @@ class LivePriceServiceTest {
                 externalStockPriceClient,
                 portfolioServiceClient,
                 alertThresholdRepository,
-                alertEventProducer
+                alertEventProducer,
+                alertHistoryService
         );
     }
 
@@ -85,6 +88,7 @@ class LivePriceServiceTest {
         verify(alertEventProducer, times(1)).publishThresholdAlert(eventCaptor.capture());
         assertEquals(new BigDecimal("600.00"), eventCaptor.getValue().getCurrentValuation());
         verify(alertThresholdRepository, times(1)).save(threshold);
+        verify(alertHistoryService, times(1)).recordTriggeredAlert(any(ThresholdAlertEvent.class), eq("TRIGGERED"));
 
         // 2) Fluctuating back inside then re-crossing upper threshold does NOT send a duplicate upper email
         livePriceService.recordLivePrice(new StockPriceEvent("RELIANCE", new BigDecimal("102.00"), null));

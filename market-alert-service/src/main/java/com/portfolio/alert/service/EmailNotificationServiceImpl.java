@@ -26,17 +26,35 @@ public class EmailNotificationServiceImpl implements EmailNotificationService {
     public EmailNotificationServiceImpl(
             JavaMailSender mailSender,
             @Value("${app.alert.from:alerts@portfolio.local}") String fromAddress) {
-        this(mailSender, fromAddress, null);
+        this(mailSender, fromAddress, "", null);
+    }
+
+    public EmailNotificationServiceImpl(
+            JavaMailSender mailSender,
+            @Value("${app.alert.from:alerts@portfolio.local}") String fromAddress,
+            AlertHistoryService alertHistoryService) {
+        this(mailSender, fromAddress, "", alertHistoryService);
     }
 
     @Autowired
     public EmailNotificationServiceImpl(
             JavaMailSender mailSender,
-            @Value("${app.alert.from:alerts@portfolio.local}") String fromAddress,
+            @Value("${app.alert.from:}") String fromAddress,
+            @Value("${spring.mail.username:}") String mailUsername,
             AlertHistoryService alertHistoryService) {
         this.mailSender = mailSender;
-        this.fromAddress = fromAddress;
+        this.fromAddress = resolveFromAddress(fromAddress, mailUsername);
         this.alertHistoryService = alertHistoryService;
+    }
+
+    private String resolveFromAddress(String configuredFrom, String mailUsername) {
+        if (configuredFrom != null && !configuredFrom.isBlank()) {
+            return configuredFrom.trim();
+        }
+        if (mailUsername != null && !mailUsername.isBlank()) {
+            return mailUsername.trim();
+        }
+        return "alerts@portfolio.local";
     }
 
     @Override
@@ -108,6 +126,12 @@ public class EmailNotificationServiceImpl implements EmailNotificationService {
         } catch (MailException ex) {
             logger.error("Failed to send alert email [eventId='{}', to='{}', ticker='{}']: {}",
                     event.getEventId(), event.getRecipientEmail(), event.getTickerSymbol(), ex.getMessage());
+            if (alertHistoryService != null) {
+                try {
+                    alertHistoryService.markEmailFailed(event);
+                } catch (Exception ignored) {
+                }
+            }
             throw ex;
         }
     }

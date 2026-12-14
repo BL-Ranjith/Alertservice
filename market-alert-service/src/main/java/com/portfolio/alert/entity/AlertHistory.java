@@ -23,6 +23,9 @@ public class AlertHistory {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(name = "event_id", length = 100)
+    private String eventId;
+
     @Column(name = "threshold_id")
     private Long thresholdId;
 
@@ -105,6 +108,14 @@ public class AlertHistory {
 
     public void setId(Long id) {
         this.id = id;
+    }
+
+    public String getEventId() {
+        return eventId;
+    }
+
+    public void setEventId(String eventId) {
+        this.eventId = eventId;
     }
 
     public Long getThresholdId() {

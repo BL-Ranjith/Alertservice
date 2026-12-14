@@ -14,6 +14,7 @@ import com.portfolio.alert.rabbitmq.AlertEventProducer;
 import com.portfolio.alert.repository.AlertThresholdRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -44,6 +45,7 @@ public class LivePriceServiceImpl implements LivePriceService {
     private final PortfolioServiceClient portfolioServiceClient;
     private final AlertThresholdRepository alertThresholdRepository;
     private final AlertEventProducer alertEventProducer;
+    private final AlertHistoryService alertHistoryService;
 
     private final Map<String, LivePriceResponse> livePriceCache = new ConcurrentHashMap<>();
 
@@ -51,10 +53,20 @@ public class LivePriceServiceImpl implements LivePriceService {
                                 PortfolioServiceClient portfolioServiceClient,
                                 AlertThresholdRepository alertThresholdRepository,
                                 AlertEventProducer alertEventProducer) {
+        this(externalStockPriceClient, portfolioServiceClient, alertThresholdRepository, alertEventProducer, null);
+    }
+
+    @Autowired
+    public LivePriceServiceImpl(ExternalStockPriceClient externalStockPriceClient,
+                                PortfolioServiceClient portfolioServiceClient,
+                                AlertThresholdRepository alertThresholdRepository,
+                                AlertEventProducer alertEventProducer,
+                                AlertHistoryService alertHistoryService) {
         this.externalStockPriceClient = externalStockPriceClient;
         this.portfolioServiceClient = portfolioServiceClient;
         this.alertThresholdRepository = alertThresholdRepository;
         this.alertEventProducer = alertEventProducer;
+        this.alertHistoryService = alertHistoryService;
     }
 
     @Override
@@ -193,13 +205,14 @@ public class LivePriceServiceImpl implements LivePriceService {
             auditLogger.info("ACTION=THRESHOLD_CHECK | STATUS=UPPER_CROSSED | userId='{}' | ticker='{}' | change={}% | upperLimit=+{}%",
                     threshold.getUserId(), tickerSymbol, changePercent, upperLimit);
 
-            boolean published = publishAlertEvent(
+            ThresholdAlertEvent alertEvent = buildAlertEvent(
                     "UPPER_CROSSED", threshold, holding,
                     currentPrice, currentValuation, gainOrLossAmount, changePercent, upperLimit, targetPrice, msg, now);
-            if (published) {
+            if (alertEvent != null && alertEventProducer.publishThresholdAlert(alertEvent)) {
                 threshold.setUpperAlertSent(true);
                 threshold.setLastAlertedAt(now);
                 alertThresholdRepository.save(threshold);
+                recordTriggeredHistorySafely(alertEvent);
             }
 
         } else if (lowerPending && changePercent.compareTo(lowerLimit) <= 0) {
@@ -211,18 +224,31 @@ public class LivePriceServiceImpl implements LivePriceService {
             auditLogger.info("ACTION=THRESHOLD_CHECK | STATUS=LOWER_CROSSED | userId='{}' | ticker='{}' | change={}% | lowerLimit={}%",
                     threshold.getUserId(), tickerSymbol, changePercent, lowerLimit);
 
-            boolean published = publishAlertEvent(
+            ThresholdAlertEvent alertEvent = buildAlertEvent(
                     "LOWER_CROSSED", threshold, holding,
                     currentPrice, currentValuation, gainOrLossAmount, changePercent, lowerLimit, targetPrice, msg, now);
-            if (published) {
+            if (alertEvent != null && alertEventProducer.publishThresholdAlert(alertEvent)) {
                 threshold.setLowerAlertSent(true);
                 threshold.setLastAlertedAt(now);
                 alertThresholdRepository.save(threshold);
+                recordTriggeredHistorySafely(alertEvent);
             }
         }
     }
 
-    private boolean publishAlertEvent(
+    private void recordTriggeredHistorySafely(ThresholdAlertEvent alertEvent) {
+        if (alertHistoryService == null) {
+            return;
+        }
+        try {
+            alertHistoryService.recordTriggeredAlert(alertEvent, "TRIGGERED");
+        } catch (Exception ex) {
+            logger.error("Threshold triggered [eventId='{}'] but failed to insert into alert_history: {}",
+                    alertEvent.getEventId(), ex.getMessage());
+        }
+    }
+
+    private ThresholdAlertEvent buildAlertEvent(
             String breachType,
             AlertThreshold threshold,
             HoldingInfo holding,
@@ -238,7 +264,7 @@ public class LivePriceServiceImpl implements LivePriceService {
         String recipientEmail = resolveRecipientEmail(threshold.getUserId());
         if (recipientEmail == null) {
             logger.warn("Cannot send threshold email - no email resolved for userId='{}'", threshold.getUserId());
-            return false;
+            return null;
         }
 
         ThresholdAlertEvent alertEvent = new ThresholdAlertEvent();
@@ -260,8 +286,7 @@ public class LivePriceServiceImpl implements LivePriceService {
         alertEvent.setTargetPrice(targetPrice);
         alertEvent.setAlertMessage(alertMessage);
         alertEvent.setTriggeredAt(now);
-
-        return alertEventProducer.publishThresholdAlert(alertEvent);
+        return alertEvent;
     }
 
     private String resolveRecipientEmail(String userId) {

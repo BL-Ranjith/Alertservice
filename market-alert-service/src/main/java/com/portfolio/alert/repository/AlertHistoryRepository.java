@@ -9,9 +9,12 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface AlertHistoryRepository extends JpaRepository<AlertHistory, Long> {
+
+    Optional<AlertHistory> findFirstByEventId(String eventId);
 
     List<AlertHistory> findByUserIdAndIsClearedFalseOrderByTriggeredAtDesc(String userId);
 
