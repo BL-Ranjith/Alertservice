@@ -120,7 +120,7 @@ public class EmailNotificationServiceImpl implements EmailNotificationService {
                     alertHistoryService.recordTriggeredAlert(event);
                 } catch (Exception historyEx) {
                     logger.error("Email sent [eventId='{}'] but failed to record alert history: {}",
-                            event.getEventId(), historyEx.getMessage());
+                            event.getEventId(), historyEx.getMessage(), historyEx);
                 }
             }
         } catch (MailException ex) {

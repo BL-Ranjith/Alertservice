@@ -244,7 +244,7 @@ public class LivePriceServiceImpl implements LivePriceService {
             alertHistoryService.recordTriggeredAlert(alertEvent, "TRIGGERED");
         } catch (Exception ex) {
             logger.error("Threshold triggered [eventId='{}'] but failed to insert into alert_history: {}",
-                    alertEvent.getEventId(), ex.getMessage());
+                    alertEvent.getEventId(), ex.getMessage(), ex);
         }
     }
 
