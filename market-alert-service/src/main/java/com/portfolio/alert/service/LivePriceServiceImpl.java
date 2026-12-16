@@ -46,6 +46,7 @@ public class LivePriceServiceImpl implements LivePriceService {
     private final AlertThresholdRepository alertThresholdRepository;
     private final AlertEventProducer alertEventProducer;
     private final AlertHistoryService alertHistoryService;
+    private final MarketEventService marketEventService;
 
     private final Map<String, LivePriceResponse> livePriceCache = new ConcurrentHashMap<>();
 
@@ -53,7 +54,15 @@ public class LivePriceServiceImpl implements LivePriceService {
                                 PortfolioServiceClient portfolioServiceClient,
                                 AlertThresholdRepository alertThresholdRepository,
                                 AlertEventProducer alertEventProducer) {
-        this(externalStockPriceClient, portfolioServiceClient, alertThresholdRepository, alertEventProducer, null);
+        this(externalStockPriceClient, portfolioServiceClient, alertThresholdRepository, alertEventProducer, null, null);
+    }
+
+    public LivePriceServiceImpl(ExternalStockPriceClient externalStockPriceClient,
+                                PortfolioServiceClient portfolioServiceClient,
+                                AlertThresholdRepository alertThresholdRepository,
+                                AlertEventProducer alertEventProducer,
+                                AlertHistoryService alertHistoryService) {
+        this(externalStockPriceClient, portfolioServiceClient, alertThresholdRepository, alertEventProducer, alertHistoryService, null);
     }
 
     @Autowired
@@ -61,12 +70,14 @@ public class LivePriceServiceImpl implements LivePriceService {
                                 PortfolioServiceClient portfolioServiceClient,
                                 AlertThresholdRepository alertThresholdRepository,
                                 AlertEventProducer alertEventProducer,
-                                AlertHistoryService alertHistoryService) {
+                                AlertHistoryService alertHistoryService,
+                                MarketEventService marketEventService) {
         this.externalStockPriceClient = externalStockPriceClient;
         this.portfolioServiceClient = portfolioServiceClient;
         this.alertThresholdRepository = alertThresholdRepository;
         this.alertEventProducer = alertEventProducer;
         this.alertHistoryService = alertHistoryService;
+        this.marketEventService = marketEventService;
     }
 
     @Override
@@ -101,7 +112,20 @@ public class LivePriceServiceImpl implements LivePriceService {
                 normalizedTicker, stockId, scaledPrice);
 
         evaluateThresholdsForTicker(normalizedTicker, scaledPrice, now);
+        evaluateMarketEventsSafely(event);
         return response;
+    }
+
+    private void evaluateMarketEventsSafely(StockPriceEvent event) {
+        if (marketEventService == null) {
+            return;
+        }
+        try {
+            marketEventService.processMarketTick(event);
+        } catch (Exception ex) {
+            logger.warn("US12 market event evaluation failed for ticker='{}': {}",
+                    event != null ? event.getTickerSymbol() : null, ex.getMessage());
+        }
     }
 
     @Override

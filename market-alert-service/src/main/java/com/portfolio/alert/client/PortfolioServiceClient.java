@@ -179,6 +179,7 @@ public class PortfolioServiceClient {
                     result.add(info);
                 }
             }
+            System.out.print(root);
             return result;
         } catch (RestClientResponseException ex) {
             logger.warn("portfolio-service returned HTTP {} when fetching holdings for user '{}': {}",

@@ -26,6 +26,15 @@ public class StockPriceEvent {
     @JsonAlias({"currentPrice", "ltp"})
     private BigDecimal price;
 
+    @JsonAlias({"tradedVolume", "regularMarketVolume", "vol"})
+    private Long volume;
+
+    @JsonAlias({"prevClose"})
+    private BigDecimal previousClose;
+
+    @JsonAlias({"change", "pctChange"})
+    private BigDecimal changePercent;
+
     private LocalDateTime timestamp;
 
     public StockPriceEvent() {
@@ -34,6 +43,13 @@ public class StockPriceEvent {
     public StockPriceEvent(String tickerSymbol, BigDecimal price, LocalDateTime timestamp) {
         this.tickerSymbol = tickerSymbol;
         this.price = price;
+        this.timestamp = timestamp;
+    }
+
+    public StockPriceEvent(String tickerSymbol, BigDecimal price, Long volume, LocalDateTime timestamp) {
+        this.tickerSymbol = tickerSymbol;
+        this.price = price;
+        this.volume = volume;
         this.timestamp = timestamp;
     }
 
@@ -59,5 +75,29 @@ public class StockPriceEvent {
 
     public void setTimestamp(LocalDateTime timestamp) {
         this.timestamp = timestamp;
+    }
+
+    public Long getVolume() {
+        return volume;
+    }
+
+    public void setVolume(Long volume) {
+        this.volume = volume;
+    }
+
+    public BigDecimal getPreviousClose() {
+        return previousClose;
+    }
+
+    public void setPreviousClose(BigDecimal previousClose) {
+        this.previousClose = previousClose;
+    }
+
+    public BigDecimal getChangePercent() {
+        return changePercent;
+    }
+
+    public void setChangePercent(BigDecimal changePercent) {
+        this.changePercent = changePercent;
     }
 }

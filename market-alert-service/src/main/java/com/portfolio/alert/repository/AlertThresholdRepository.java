@@ -3,6 +3,7 @@ package com.portfolio.alert.repository;
 import com.portfolio.alert.entity.AlertThreshold;
 import com.portfolio.alert.entity.ThresholdStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -28,4 +29,7 @@ public interface AlertThresholdRepository extends JpaRepository<AlertThreshold, 
     void deleteByUserIdAndStockId(String userId, Long stockId);
 
     void deleteByUserId(String userId);
+
+    @Query("SELECT DISTINCT a.userId FROM AlertThreshold a")
+    List<String> findDistinctUserIds();
 }

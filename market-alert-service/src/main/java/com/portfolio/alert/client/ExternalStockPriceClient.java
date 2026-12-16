@@ -32,6 +32,9 @@ public class ExternalStockPriceClient {
 
     private static final List<String> TICKER_KEYS = List.of("tickerSymbol", "ticker", "symbol", "stockSymbol");
     private static final List<String> PRICE_KEYS = List.of("price", "currentPrice", "ltp", "lastPrice", "closePrice");
+    private static final List<String> VOLUME_KEYS = List.of("volume", "tradedVolume", "regularMarketVolume", "vol");
+    private static final List<String> PREV_CLOSE_KEYS = List.of("previousClose", "prevClose");
+    private static final List<String> CHANGE_KEYS = List.of("change", "changePercent", "pctChange");
 
     private final RestClient restClient;
     private final ObjectMapper objectMapper;
@@ -116,7 +119,7 @@ public class ExternalStockPriceClient {
                 } else if (val.isObject()) {
                     BigDecimal price = extractPrice(val);
                     if (ticker != null && price != null && price.compareTo(BigDecimal.ZERO) > 0) {
-                        results.add(new StockPriceEvent(ticker, price, now));
+                        results.add(buildStockPriceEvent(ticker, price, val, now));
                     }
                 }
             }
@@ -138,8 +141,49 @@ public class ExternalStockPriceClient {
         String ticker = normalizeExternalTicker(rawTicker);
         BigDecimal price = extractPrice(item);
         if (ticker != null && price != null && price.compareTo(BigDecimal.ZERO) > 0) {
-            results.add(new StockPriceEvent(ticker, price, now));
+            results.add(buildStockPriceEvent(ticker, price, item, now));
         }
+    }
+
+    private StockPriceEvent buildStockPriceEvent(String ticker, BigDecimal price, JsonNode node, LocalDateTime now) {
+        StockPriceEvent event = new StockPriceEvent(ticker, price, now);
+        event.setVolume(extractVolume(node));
+        event.setPreviousClose(extractFirstDecimal(node, PREV_CLOSE_KEYS));
+        event.setChangePercent(extractFirstDecimal(node, CHANGE_KEYS));
+        return event;
+    }
+
+    private Long extractVolume(JsonNode node) {
+        for (String key : VOLUME_KEYS) {
+            if (node.hasNonNull(key)) {
+                JsonNode val = node.get(key);
+                if (val.isNumber()) {
+                    long parsed = val.asLong(-1L);
+                    return parsed >= 0 ? parsed : null;
+                }
+                if (val.isTextual()) {
+                    try {
+                        long parsed = Long.parseLong(val.asText().trim().replace(",", ""));
+                        return parsed >= 0 ? parsed : null;
+                    } catch (NumberFormatException ignored) {
+                        // Skip malformed volume entry
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    private BigDecimal extractFirstDecimal(JsonNode node, List<String> keys) {
+        for (String key : keys) {
+            if (node.hasNonNull(key)) {
+                BigDecimal parsed = parseBigDecimal(node.get(key));
+                if (parsed != null) {
+                    return parsed;
+                }
+            }
+        }
+        return null;
     }
 
     private BigDecimal extractPrice(JsonNode node) {

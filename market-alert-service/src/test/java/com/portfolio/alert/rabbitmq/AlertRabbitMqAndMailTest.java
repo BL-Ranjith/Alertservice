@@ -144,6 +144,10 @@ class AlertRabbitMqAndMailTest {
     void swaggerAndTestEmailEndpoint_Work() {
         OpenApiConfig openApiConfig = new OpenApiConfig();
         assertEquals("Market Alert Service API", openApiConfig.marketAlertOpenAPI().getInfo().getTitle());
+        assertEquals("/", openApiConfig.marketAlertOpenAPI().getServers().get(0).getUrl());
+
+        ReflectionTestUtils.setField(openApiConfig, "swaggerServerUrl", "https://market-alert-service.onrender.com/");
+        assertEquals("https://market-alert-service.onrender.com", openApiConfig.marketAlertOpenAPI().getServers().get(0).getUrl());
 
         AlertEventProducer producer = mock(AlertEventProducer.class);
         AlertNotificationController controller = new AlertNotificationController(producer, emailNotificationService);

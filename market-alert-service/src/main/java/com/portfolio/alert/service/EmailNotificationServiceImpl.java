@@ -1,6 +1,7 @@
 package com.portfolio.alert.service;
 
 import com.portfolio.alert.dto.ThresholdAlertEvent;
+import com.portfolio.alert.entity.MarketEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -133,6 +134,63 @@ public class EmailNotificationServiceImpl implements EmailNotificationService {
                 }
             }
             throw ex;
+        }
+    }
+
+    @Override
+    public boolean sendMarketEventEmail(MarketEvent event) {
+        if (event == null || event.getUserId() == null || !event.getUserId().contains("@")) {
+            return false;
+        }
+
+        String subject = String.format(
+                "[Market Event - %s] %s: %s",
+                event.getSeverity(), event.getTickerSymbol(), event.getTitle());
+
+        String body = String.format(
+                "Hello %s,%n%n"
+                        + "An unusual market event was detected for %s:%n%n"
+                        + "- Event: %s (%s)%n"
+                        + "- Severity: %s%n"
+                        + "- Summary: %s%n"
+                        + "- Observed Value: %s %s%n"
+                        + "- Rolling Baseline: %s %s%n"
+                        + "- Current Price: %s%n"
+                        + "- Portfolio Linked: %s%n"
+                        + "- Detected At: %s%n%n"
+                        + "Note: These signals are informational market analytics only and do not constitute investment advice.%n"
+                        + "- Market Alert Service",
+                event.getUserId(),
+                event.getTickerSymbol(),
+                event.getTitle(),
+                event.getCategory() != null ? event.getCategory().getLabel() : "Signal",
+                event.getSeverity(),
+                event.getDescription(),
+                event.getObservedValue() != null ? event.getObservedValue() : "N/A",
+                event.getMetricUnit() != null ? event.getMetricUnit() : "",
+                event.getBaselineValue() != null ? event.getBaselineValue() : "N/A",
+                event.getMetricUnit() != null ? event.getMetricUnit() : "",
+                event.getCurrentPrice() != null ? event.getCurrentPrice() : "N/A",
+                event.isPortfolioLinked() ? "Yes" : "No",
+                event.getDetectedAt()
+        );
+
+        SimpleMailMessage mail = new SimpleMailMessage();
+        mail.setFrom(fromAddress);
+        mail.setTo(event.getUserId().trim());
+        mail.setSubject(subject);
+        mail.setText(body);
+
+        try {
+            mailSender.send(mail);
+            auditLogger.info("ACTION=MARKET_EVENT_EMAIL_SENT | STATUS=SUCCESS | eventKey='{}' | to='{}' | ticker='{}' | type={} | severity={}",
+                    event.getEventKey(), event.getUserId(), event.getTickerSymbol(),
+                    event.getEventType(), event.getSeverity());
+            return true;
+        } catch (MailException ex) {
+            logger.warn("Failed to send US12 market event email [eventKey='{}', to='{}', ticker='{}']: {}",
+                    event.getEventKey(), event.getUserId(), event.getTickerSymbol(), ex.getMessage());
+            return false;
         }
     }
 }
