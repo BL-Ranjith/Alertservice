@@ -10,7 +10,6 @@ import com.portfolio.alert.entity.*;
 import com.portfolio.alert.exception.InvalidThresholdException;
 import com.portfolio.alert.exception.ResourceNotFoundException;
 import com.portfolio.alert.repository.AlertThresholdRepository;
-import com.portfolio.alert.repository.MarketEventPreferenceRepository;
 import com.portfolio.alert.repository.MarketEventRepository;
 import com.portfolio.alert.util.ThresholdHelper;
 import org.slf4j.Logger;
@@ -34,7 +33,7 @@ import java.util.stream.Collectors;
 /**
  * Core US12 engine: ingests live/simulated price & volume ticks, maintains rolling baselines per ticker,
  * detects unusual price movements, volume spikes, and elevated volatility, suppresses duplicates via
- * cooldown keys, links to portfolio holdings, persists events, and pushes SSE/email notifications.
+ * cooldown keys, links to portfolio holdings, persists events, and pushes live SSE notifications.
  */
 @Service
 public class MarketEventServiceImpl implements MarketEventService {
@@ -48,10 +47,8 @@ public class MarketEventServiceImpl implements MarketEventService {
                     + "They do not guarantee future performance or constitute personalised investment advice.";
 
     private final MarketEventRepository marketEventRepository;
-    private final MarketEventPreferenceRepository preferenceRepository;
     private final AlertThresholdRepository alertThresholdRepository;
     private final PortfolioServiceClient portfolioServiceClient;
-    private final EmailNotificationService emailNotificationService;
     private final MarketEventDetectionProperties props;
 
     private final Map<String, TickerWindow> windowsByTicker = new ConcurrentHashMap<>();
@@ -63,16 +60,12 @@ public class MarketEventServiceImpl implements MarketEventService {
     @Autowired
     public MarketEventServiceImpl(
             MarketEventRepository marketEventRepository,
-            MarketEventPreferenceRepository preferenceRepository,
             AlertThresholdRepository alertThresholdRepository,
             PortfolioServiceClient portfolioServiceClient,
-            EmailNotificationService emailNotificationService,
             MarketEventDetectionProperties props) {
         this.marketEventRepository = marketEventRepository;
-        this.preferenceRepository = preferenceRepository;
         this.alertThresholdRepository = alertThresholdRepository;
         this.portfolioServiceClient = portfolioServiceClient;
-        this.emailNotificationService = emailNotificationService;
         this.props = props;
     }
 
@@ -293,6 +286,7 @@ public class MarketEventServiceImpl implements MarketEventService {
 
         StockInfo stockInfo = portfolioServiceClient.findStockByTickerIfAvailable(ticker).orElse(null);
         List<MarketEventResponse> createdResponses = new ArrayList<>();
+        int cooldownSeconds = props.getDefaultCooldownSeconds();
 
         for (String userId : targetUsers) {
             List<HoldingInfo> holdings = getCachedHoldings(userId);
@@ -301,34 +295,23 @@ public class MarketEventServiceImpl implements MarketEventService {
                     .findFirst()
                     .orElse(null);
 
-            MarketEventPreference pref = getOrDefaultPreference(userId);
-            if (pref.isPortfolioOnly() && matchedHolding == null) {
+            if (matchedHolding == null) {
                 continue;
             }
 
             for (DetectedSignal signal : signals) {
-                if (!pref.isCategoryEnabled(signal.category()) || !signal.severity().isAtLeast(pref.getMinSeverity())) {
-                    continue;
-                }
-
                 String cooldownKey = userId + "|" + ticker + "|" + signal.eventType().name();
-                if (!bypassCooldown && isInCooldown(cooldownKey, pref.getCooldownSeconds(), detectedAt)) {
+                if (!bypassCooldown && isInCooldown(cooldownKey, cooldownSeconds, detectedAt)) {
                     logger.debug("Suppressing duplicate market event [{}] within {}s cooldown",
-                            cooldownKey, pref.getCooldownSeconds());
+                            cooldownKey, cooldownSeconds);
                     continue;
                 }
 
                 MarketEvent entity = buildMarketEventEntity(
-                        userId, ticker, currentPrice, volume, detectedAt, signal, matchedHolding, stockInfo, pref);
+                        userId, ticker, currentPrice, volume, detectedAt, signal, matchedHolding, stockInfo);
 
-                if (pref.isEmailEnabled()) {
-                    boolean sent = emailNotificationService.sendMarketEventEmail(entity);
-                    entity.setEmailSent(sent);
-                    entity.setNotificationStatus(sent ? "IN_APP_AND_EMAIL_SENT" : "IN_APP_SENT_EMAIL_FAILED");
-                } else {
-                    entity.setEmailSent(false);
-                    entity.setNotificationStatus(pref.isInAppEnabled() ? "IN_APP_SENT" : "STORED_SILENT");
-                }
+                entity.setEmailSent(false);
+                entity.setNotificationStatus("IN_APP_SENT");
 
                 MarketEvent saved = marketEventRepository.save(entity);
                 cooldownCache.put(cooldownKey, detectedAt);
@@ -336,9 +319,7 @@ public class MarketEventServiceImpl implements MarketEventService {
                 MarketEventResponse response = toResponse(saved);
                 createdResponses.add(response);
 
-                if (pref.isInAppEnabled() && pref.isPushStreamEnabled()) {
-                    broadcastToSubscribers(userId, response);
-                }
+                broadcastToSubscribers(userId, response);
 
                 auditLogger.info("ACTION=MARKET_EVENT_DETECTED | userId='{}' | ticker='{}' | type={} | severity={} | portfolioLinked={}",
                         userId, ticker, saved.getEventType(), saved.getSeverity(), saved.isPortfolioLinked());
@@ -355,8 +336,7 @@ public class MarketEventServiceImpl implements MarketEventService {
             LocalDateTime detectedAt,
             DetectedSignal signal,
             HoldingInfo holding,
-            StockInfo stockInfo,
-            MarketEventPreference pref) {
+            StockInfo stockInfo) {
         MarketEvent entity = new MarketEvent();
         entity.setEventKey(UUID.randomUUID().toString());
         entity.setUserId(userId);
@@ -382,7 +362,7 @@ public class MarketEventServiceImpl implements MarketEventService {
         entity.setVolume(volume);
         entity.setStatus(MarketEventStatus.UNREAD);
         entity.setIsCleared(false);
-        entity.setInAppNotified(pref.isInAppEnabled());
+        entity.setInAppNotified(true);
         entity.setDetectedAt(detectedAt);
         return entity;
     }
@@ -401,14 +381,6 @@ public class MarketEventServiceImpl implements MarketEventService {
     private Set<String> collectKnownUsers() {
         Set<String> users = new LinkedHashSet<>(registeredUsers);
         users.addAll(emittersByUser.keySet());
-        try {
-            preferenceRepository.findDistinctUserIds().stream()
-                    .map(ThresholdHelper::normalizeUserId)
-                    .filter(u -> u != null && !u.isBlank())
-                    .forEach(users::add);
-        } catch (Exception ex) {
-            logger.debug("Could not query preference userIds: {}", ex.getMessage());
-        }
         try {
             alertThresholdRepository.findDistinctUserIds().stream()
                     .map(ThresholdHelper::normalizeUserId)
@@ -463,7 +435,6 @@ public class MarketEventServiceImpl implements MarketEventService {
         dashboard.setUserId(normalizedUser);
         dashboard.setSummary(summary);
         dashboard.setEvents(filtered);
-        dashboard.setPreferences(toPreferenceResponse(getOrDefaultPreference(normalizedUser)));
         dashboard.setDisclaimer(DISCLAIMER_TEXT);
         dashboard.setTimestamp(LocalDateTime.now());
         return dashboard;
@@ -575,59 +546,6 @@ public class MarketEventServiceImpl implements MarketEventService {
     }
 
     @Override
-    public MarketEventPreferenceResponse getPreferences(String userId) {
-        String normalizedUser = requireUserId(userId);
-        registeredUsers.add(normalizedUser);
-        return toPreferenceResponse(getOrDefaultPreference(normalizedUser));
-    }
-
-    @Override
-    @Transactional
-    public MarketEventPreferenceResponse updatePreferences(String userId, MarketEventPreferenceRequest request) {
-        String normalizedUser = requireUserId(userId);
-        registeredUsers.add(normalizedUser);
-        if (request == null) {
-            throw new InvalidThresholdException("Preference request payload must not be null.");
-        }
-
-        MarketEventPreference pref = preferenceRepository.findByUserId(normalizedUser)
-                .orElseGet(() -> new MarketEventPreference(normalizedUser));
-
-        if (request.getPriceMovementEnabled() != null) {
-            pref.setPriceMovementEnabled(request.getPriceMovementEnabled());
-        }
-        if (request.getVolumeSpikeEnabled() != null) {
-            pref.setVolumeSpikeEnabled(request.getVolumeSpikeEnabled());
-        }
-        if (request.getVolatilityEnabled() != null) {
-            pref.setVolatilityEnabled(request.getVolatilityEnabled());
-        }
-        if (request.getMinSeverity() != null) {
-            pref.setMinSeverity(request.getMinSeverity());
-        }
-        if (request.getInAppEnabled() != null) {
-            pref.setInAppEnabled(request.getInAppEnabled());
-        }
-        if (request.getEmailEnabled() != null) {
-            pref.setEmailEnabled(request.getEmailEnabled());
-        }
-        if (request.getPushStreamEnabled() != null) {
-            pref.setPushStreamEnabled(request.getPushStreamEnabled());
-        }
-        if (request.getCooldownSeconds() != null) {
-            pref.setCooldownSeconds(request.getCooldownSeconds());
-        }
-        if (request.getPortfolioOnly() != null) {
-            pref.setPortfolioOnly(request.getPortfolioOnly());
-        }
-
-        MarketEventPreference saved = preferenceRepository.save(pref);
-        auditLogger.info("ACTION=MARKET_EVENT_PREF_UPDATED | userId='{}' | minSeverity={} | emailEnabled={}",
-                normalizedUser, saved.getMinSeverity(), saved.isEmailEnabled());
-        return toPreferenceResponse(saved);
-    }
-
-    @Override
     public SseEmitter subscribe(String userId) {
         String normalizedUser = requireUserId(userId);
         registeredUsers.add(normalizedUser);
@@ -720,15 +638,6 @@ public class MarketEventServiceImpl implements MarketEventService {
         }
     }
 
-    private MarketEventPreference getOrDefaultPreference(String normalizedUser) {
-        return preferenceRepository.findByUserId(normalizedUser)
-                .orElseGet(() -> {
-                    MarketEventPreference p = new MarketEventPreference(normalizedUser);
-                    p.setCooldownSeconds(props.getDefaultCooldownSeconds());
-                    return p;
-                });
-    }
-
     private MarketEventResponse toResponse(MarketEvent entity) {
         MarketEventResponse r = new MarketEventResponse();
         r.setId(entity.getId());
@@ -761,22 +670,6 @@ public class MarketEventServiceImpl implements MarketEventService {
         r.setDisplayTimestamp(entity.getDetectedAt() != null ? entity.getDetectedAt().format(DISPLAY_TIME_FORMAT) : null);
         r.setReadAt(entity.getReadAt());
         r.setAcknowledgedAt(entity.getAcknowledgedAt());
-        return r;
-    }
-
-    private MarketEventPreferenceResponse toPreferenceResponse(MarketEventPreference p) {
-        MarketEventPreferenceResponse r = new MarketEventPreferenceResponse();
-        r.setUserId(p.getUserId());
-        r.setPriceMovementEnabled(p.isPriceMovementEnabled());
-        r.setVolumeSpikeEnabled(p.isVolumeSpikeEnabled());
-        r.setVolatilityEnabled(p.isVolatilityEnabled());
-        r.setMinSeverity(p.getMinSeverity());
-        r.setInAppEnabled(p.isInAppEnabled());
-        r.setEmailEnabled(p.isEmailEnabled());
-        r.setPushStreamEnabled(p.isPushStreamEnabled());
-        r.setCooldownSeconds(p.getCooldownSeconds());
-        r.setPortfolioOnly(p.isPortfolioOnly());
-        r.setUpdatedAt(p.getUpdatedAt());
         return r;
     }
 

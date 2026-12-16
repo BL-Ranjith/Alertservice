@@ -33,7 +33,7 @@ class MarketEventControllerTest {
     private MarketEventService marketEventService;
 
     @Test
-    @DisplayName("GET /api/v1/market-events/users/{userId} returns dashboard summary, events, and preferences")
+    @DisplayName("GET /api/v1/market-events/users/{userId} returns dashboard summary and events")
     void getDashboard_ReturnsOk() throws Exception {
         MarketEventResponse event = new MarketEventResponse();
         event.setId(10L);
@@ -48,7 +48,6 @@ class MarketEventControllerTest {
         dashboard.setUserId("user@example.com");
         dashboard.setSummary(new MarketEventSummaryDto(1, 1, 0, 1, 0, 0));
         dashboard.setEvents(List.of(event));
-        dashboard.setPreferences(new MarketEventPreferenceResponse());
         dashboard.setTimestamp(LocalDateTime.now());
 
         when(marketEventService.getDashboard(eq("user@example.com"), isNull(), isNull(), isNull(), isNull()))
@@ -62,8 +61,8 @@ class MarketEventControllerTest {
     }
 
     @Test
-    @DisplayName("PATCH read/acknowledge, PUT preferences, and POST ingest endpoints work cleanly")
-    void eventActionsAndPreferences_ReturnOk() throws Exception {
+    @DisplayName("PATCH read/acknowledge, DELETE clear, and POST ingest endpoints work cleanly")
+    void eventActionsAndIngest_ReturnOk() throws Exception {
         MarketEventResponse readEvent = new MarketEventResponse();
         readEvent.setId(10L);
         readEvent.setStatus(MarketEventStatus.READ);
@@ -73,20 +72,6 @@ class MarketEventControllerTest {
         mockMvc.perform(patch("/api/v1/market-events/users/user@example.com/10/read"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.read").value(true));
-
-        MarketEventPreferenceResponse prefRes = new MarketEventPreferenceResponse();
-        prefRes.setUserId("user@example.com");
-        prefRes.setMinSeverity(EventSeverity.HIGH);
-        prefRes.setEmailEnabled(true);
-
-        when(marketEventService.updatePreferences(eq("user@example.com"), any(MarketEventPreferenceRequest.class)))
-                .thenReturn(prefRes);
-        mockMvc.perform(put("/api/v1/market-events/users/user@example.com/preferences")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"minSeverity\":\"HIGH\",\"emailEnabled\":true,\"cooldownSeconds\":60}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.minSeverity").value("HIGH"))
-                .andExpect(jsonPath("$.emailEnabled").value(true));
 
         when(marketEventService.clearAllEvents("user@example.com"))
                 .thenReturn(Map.of("userId", "user@example.com", "clearedCount", 1));

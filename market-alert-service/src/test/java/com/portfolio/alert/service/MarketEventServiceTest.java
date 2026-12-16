@@ -8,7 +8,6 @@ import com.portfolio.alert.dto.*;
 import com.portfolio.alert.entity.*;
 import com.portfolio.alert.exception.ResourceNotFoundException;
 import com.portfolio.alert.repository.AlertThresholdRepository;
-import com.portfolio.alert.repository.MarketEventPreferenceRepository;
 import com.portfolio.alert.repository.MarketEventRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -33,13 +32,9 @@ class MarketEventServiceTest {
     @Mock
     private MarketEventRepository marketEventRepository;
     @Mock
-    private MarketEventPreferenceRepository preferenceRepository;
-    @Mock
     private AlertThresholdRepository alertThresholdRepository;
     @Mock
     private PortfolioServiceClient portfolioServiceClient;
-    @Mock
-    private EmailNotificationService emailNotificationService;
 
     private MarketEventDetectionProperties props;
     private MarketEventServiceImpl service;
@@ -49,10 +44,8 @@ class MarketEventServiceTest {
         props = new MarketEventDetectionProperties();
         service = new MarketEventServiceImpl(
                 marketEventRepository,
-                preferenceRepository,
                 alertThresholdRepository,
                 portfolioServiceClient,
-                emailNotificationService,
                 props
         );
 
@@ -64,8 +57,7 @@ class MarketEventServiceTest {
             }
             return e;
         });
-        lenient().when(preferenceRepository.findDistinctUserIds()).thenReturn(List.of("user@example.com"));
-        lenient().when(alertThresholdRepository.findDistinctUserIds()).thenReturn(List.of());
+        lenient().when(alertThresholdRepository.findDistinctUserIds()).thenReturn(List.of("user@example.com"));
         lenient().when(portfolioServiceClient.fetchUserHoldingsIfReachable("user@example.com"))
                 .thenReturn(Optional.of(List.of(
                         new HoldingInfo(11L, 1L, "RELIANCE", "Reliance Industries", "NSE", "Energy",
@@ -73,7 +65,6 @@ class MarketEventServiceTest {
                 )));
         lenient().when(portfolioServiceClient.findStockByTickerIfAvailable("RELIANCE"))
                 .thenReturn(Optional.of(new StockInfo(1L, "RELIANCE", "Reliance Industries", "NSE", "Energy")));
-        lenient().when(preferenceRepository.findByUserId("user@example.com")).thenReturn(Optional.empty());
     }
 
     @Test
@@ -123,36 +114,19 @@ class MarketEventServiceTest {
     }
 
     @Test
-    @DisplayName("Applies user preferences for category, minimum severity, and optional email notifications")
-    void processMarketTick_RespectsUserPreferencesAndSendsEmailWhenEnabled() {
-        MarketEventPreference pref = new MarketEventPreference("user@example.com");
-        pref.setPriceMovementEnabled(true);
-        pref.setVolumeSpikeEnabled(false);
-        pref.setVolatilityEnabled(false);
-        pref.setMinSeverity(EventSeverity.HIGH);
-        pref.setEmailEnabled(true);
-        pref.setCooldownSeconds(60);
-
-        when(preferenceRepository.findByUserId("user@example.com")).thenReturn(Optional.of(pref));
-        when(emailNotificationService.sendMarketEventEmail(any(MarketEvent.class))).thenReturn(true);
-
+    @DisplayName("Delivers portfolio-linked signals directly in-app without sending market event emails")
+    void processMarketTick_DeliversInAppSignalsDirectly() {
         LocalDateTime t0 = LocalDateTime.now().minusSeconds(30);
         service.processMarketTick(new StockPriceEvent("RELIANCE", new BigDecimal("1000.00"), 100_000L, t0));
         service.processMarketTick(new StockPriceEvent("RELIANCE", new BigDecimal("1000.00"), 100_000L, t0.plusSeconds(5)));
 
-        // +0.5% is MEDIUM -> filtered out because minSeverity is HIGH
-        MarketTickIngestResponse mediumRes = service.processMarketTick(
-                new StockPriceEvent("RELIANCE", new BigDecimal("1005.00"), 300_000L, t0.plusSeconds(10)));
-        assertEquals(0, mediumRes.getDetectedCount());
-        verify(emailNotificationService, never()).sendMarketEventEmail(any());
-
-        // +2.0% is HIGH -> accepted & emailed; volume spike disabled -> ignored
-        MarketTickIngestResponse highRes = service.processMarketTick(
-                new StockPriceEvent("RELIANCE", new BigDecimal("1022.00"), 300_000L, t0.plusSeconds(15)));
-        assertEquals(1, highRes.getDetectedCount());
-        assertEquals(MarketEventCategory.PRICE_MOVEMENT, highRes.getEvents().get(0).getCategory());
-        assertTrue(highRes.getEvents().get(0).isEmailSent());
-        verify(emailNotificationService, times(1)).sendMarketEventEmail(any(MarketEvent.class));
+        MarketTickIngestResponse res = service.processMarketTick(
+                new StockPriceEvent("RELIANCE", new BigDecimal("1022.00"), 300_000L, t0.plusSeconds(10)));
+        assertTrue(res.getDetectedCount() >= 1);
+        assertEquals(MarketEventCategory.PRICE_MOVEMENT, res.getEvents().get(0).getCategory());
+        assertTrue(res.getEvents().get(0).isInAppNotified());
+        assertFalse(res.getEvents().get(0).isEmailSent());
+        assertEquals("IN_APP_SENT", res.getEvents().get(0).getNotificationStatus());
     }
 
     @Test
@@ -174,7 +148,7 @@ class MarketEventServiceTest {
     }
 
     @Test
-    @DisplayName("Supports dashboard filtering, read/acknowledge transitions, clear, and preferences update")
+    @DisplayName("Supports dashboard filtering, read/acknowledge transitions, and clear actions")
     void dashboardFiltersAndLifecycleActions_Success() {
         MarketEvent e1 = new MarketEvent();
         e1.setId(1L);
@@ -222,15 +196,5 @@ class MarketEventServiceTest {
 
         when(marketEventRepository.markClearedByIdAndUserId(99L, "user@example.com", MarketEventStatus.CLEARED)).thenReturn(0);
         assertThrows(ResourceNotFoundException.class, () -> service.clearEventById("user@example.com", 99L));
-
-        when(preferenceRepository.save(any(MarketEventPreference.class))).thenAnswer(inv -> inv.getArgument(0));
-        MarketEventPreferenceRequest prefReq = new MarketEventPreferenceRequest();
-        prefReq.setEmailEnabled(true);
-        prefReq.setMinSeverity(EventSeverity.HIGH);
-        prefReq.setCooldownSeconds(120);
-        MarketEventPreferenceResponse updatedPref = service.updatePreferences("user@example.com", prefReq);
-        assertTrue(updatedPref.isEmailEnabled());
-        assertEquals(EventSeverity.HIGH, updatedPref.getMinSeverity());
-        assertEquals(120, updatedPref.getCooldownSeconds());
     }
 }

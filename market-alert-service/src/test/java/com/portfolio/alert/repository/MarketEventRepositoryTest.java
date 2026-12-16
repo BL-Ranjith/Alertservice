@@ -18,20 +18,9 @@ class MarketEventRepositoryTest {
     @Autowired
     private MarketEventRepository marketEventRepository;
 
-    @Autowired
-    private MarketEventPreferenceRepository preferenceRepository;
-
     @Test
-    @DisplayName("US12 Repository: Persist, query, mark read, and clear market events and preferences")
-    void marketEventsAndPreferencesCrud_Success() {
-        MarketEventPreference pref = new MarketEventPreference("investor@example.com");
-        pref.setEmailEnabled(true);
-        pref.setMinSeverity(EventSeverity.MEDIUM);
-        pref.setCooldownSeconds(90);
-        MarketEventPreference savedPref = preferenceRepository.save(pref);
-        assertNotNull(savedPref.getId());
-        assertTrue(preferenceRepository.findByUserId("investor@example.com").isPresent());
-
+    @DisplayName("US12 Repository: Persist, query, mark read, and clear market events")
+    void marketEventsCrud_Success() {
         MarketEvent event = new MarketEvent();
         event.setEventKey("evt-101");
         event.setUserId("investor@example.com");

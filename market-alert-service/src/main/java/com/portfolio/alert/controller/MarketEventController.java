@@ -41,7 +41,7 @@ public class MarketEventController {
     @GetMapping("/users/{userId}")
     @Operation(
             summary = "Get Market Events dashboard for a user",
-            description = "Returns KPI summary counts, filtered events (category, severity, ticker, status), and notification preferences."
+            description = "Returns KPI summary counts and filtered events (category, severity, ticker, status)."
     )
     public ResponseEntity<MarketEventDashboardResponse> getMarketEventsDashboard(
             @PathVariable String userId,
@@ -127,27 +127,6 @@ public class MarketEventController {
         logger.info("Incoming REST DELETE [{}] for user='{}', eventId={}",
                 httpRequest.getRequestURI(), userId, eventId);
         return ResponseEntity.ok(marketEventService.clearEventById(userId, eventId));
-    }
-
-    @GetMapping("/users/{userId}/preferences")
-    @Operation(summary = "Get market event notification preferences for a user")
-    public ResponseEntity<MarketEventPreferenceResponse> getPreferences(
-            @PathVariable String userId,
-            HttpServletRequest httpRequest) {
-        MDC.put(CorrelationIdFilter.MDC_USER_ID_KEY, userId);
-        logger.info("Incoming REST GET [{}] for user='{}'", httpRequest.getRequestURI(), userId);
-        return ResponseEntity.ok(marketEventService.getPreferences(userId));
-    }
-
-    @PutMapping("/users/{userId}/preferences")
-    @Operation(summary = "Update market event categories, minimum severity, email/push settings, and cooldown")
-    public ResponseEntity<MarketEventPreferenceResponse> updatePreferences(
-            @PathVariable String userId,
-            @Valid @RequestBody MarketEventPreferenceRequest request,
-            HttpServletRequest httpRequest) {
-        MDC.put(CorrelationIdFilter.MDC_USER_ID_KEY, userId);
-        logger.info("Incoming REST PUT [{}] for user='{}'", httpRequest.getRequestURI(), userId);
-        return ResponseEntity.ok(marketEventService.updatePreferences(userId, request));
     }
 
     @GetMapping(value = "/users/{userId}/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)

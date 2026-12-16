@@ -11,7 +11,6 @@ public class MarketEventDashboardResponse {
     private String userId;
     private MarketEventSummaryDto summary;
     private List<MarketEventResponse> events;
-    private MarketEventPreferenceResponse preferences;
     private String disclaimer;
     private LocalDateTime timestamp;
 
@@ -40,14 +39,6 @@ public class MarketEventDashboardResponse {
 
     public void setEvents(List<MarketEventResponse> events) {
         this.events = events;
-    }
-
-    public MarketEventPreferenceResponse getPreferences() {
-        return preferences;
-    }
-
-    public void setPreferences(MarketEventPreferenceResponse preferences) {
-        this.preferences = preferences;
     }
 
     public String getDisclaimer() {

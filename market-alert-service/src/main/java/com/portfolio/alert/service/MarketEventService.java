@@ -35,10 +35,6 @@ public interface MarketEventService {
 
     Map<String, Object> clearEventById(String userId, Long eventId);
 
-    MarketEventPreferenceResponse getPreferences(String userId);
-
-    MarketEventPreferenceResponse updatePreferences(String userId, MarketEventPreferenceRequest request);
-
     SseEmitter subscribe(String userId);
 
     List<MarketEventResponse> triggerDemoSignals(String userId);
