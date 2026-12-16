@@ -6,11 +6,19 @@ import com.portfolio.alert.config.RabbitMqConfig;
 import com.portfolio.alert.controller.AlertNotificationController;
 import com.portfolio.alert.dto.LivePriceResponse;
 import com.portfolio.alert.dto.ThresholdAlertEvent;
+import com.portfolio.alert.entity.EventSeverity;
+import com.portfolio.alert.entity.MarketEvent;
+import com.portfolio.alert.entity.MarketEventCategory;
+import com.portfolio.alert.entity.MarketEventType;
 import com.portfolio.alert.scheduler.LivePriceSyncScheduler;
 import com.portfolio.alert.service.AlertHistoryService;
 import com.portfolio.alert.service.EmailNotificationService;
 import com.portfolio.alert.service.EmailNotificationServiceImpl;
 import com.portfolio.alert.service.LivePriceService;
+import jakarta.mail.Multipart;
+import jakarta.mail.Session;
+import jakarta.mail.internet.MimeBodyPart;
+import jakarta.mail.internet.MimeMessage;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -165,6 +173,71 @@ class AlertRabbitMqAndMailTest {
         assertEquals(200, direct.getStatusCode().value());
         assertEquals("SENT", direct.getBody().get("status"));
         verify(emailNotificationService, times(1)).sendThresholdAlertEmail(any(ThresholdAlertEvent.class));
+    }
+
+    @Test
+    @DisplayName("EmailNotificationServiceImpl sends styled HTML email for US12 MarketEvent")
+    void emailService_SendsHtmlMarketEventEmail() throws Exception {
+        EmailNotificationServiceImpl service = new EmailNotificationServiceImpl(
+                javaMailSender, "alerts@portfolio.local", alertHistoryService);
+
+        MimeMessage mimeMessage = new MimeMessage((Session) null);
+        when(javaMailSender.createMimeMessage()).thenReturn(mimeMessage);
+
+        MarketEvent event = new MarketEvent();
+        event.setEventKey("evt-us12-1");
+        event.setUserId("investor@example.com");
+        event.setTickerSymbol("TATASTEEL");
+        event.setCompanyName("Tata Steel Ltd");
+        event.setHoldingId(33L);
+        event.setPortfolioLinked(true);
+        event.setCategory(MarketEventCategory.PRICE_MOVEMENT);
+        event.setEventType(MarketEventType.PRICE_DROP);
+        event.setSeverity(EventSeverity.HIGH);
+        event.setTitle("Unusual price movement");
+        event.setDescription("Price moved down 1.65% against its rolling baseline of 200.30.");
+        event.setObservedValue(new BigDecimal("197.0000"));
+        event.setBaselineValue(new BigDecimal("200.3000"));
+        event.setDeviationPercent(new BigDecimal("-1.65"));
+        event.setMetricUnit("%");
+        event.setCurrentPrice(new BigDecimal("197.00"));
+        event.setDetectedAt(LocalDateTime.of(2026, 12, 16, 14, 30, 0));
+
+        assertTrue(service.sendMarketEventEmail(event));
+        verify(javaMailSender, times(1)).send(mimeMessage);
+        assertEquals("[Market Event - HIGH] TATASTEEL: Unusual price movement", mimeMessage.getSubject());
+
+        String rawContent = extractHtmlContent(mimeMessage);
+        assertTrue(rawContent.contains("<table"));
+        assertTrue(rawContent.contains("TATASTEEL"));
+        assertTrue(rawContent.contains("Linked (Holding #33)"));
+        assertTrue(rawContent.contains("HIGH"));
+
+        assertFalse(service.sendMarketEventEmail(null));
+    }
+
+    private String extractHtmlContent(MimeMessage message) throws Exception {
+        message.saveChanges();
+        return extractHtmlFromContent(message.getContent());
+    }
+
+    private String extractHtmlFromContent(Object content) throws Exception {
+        if (content instanceof String s) {
+            return s;
+        }
+        if (content instanceof Multipart mp) {
+            for (int i = 0; i < mp.getCount(); i++) {
+                var part = mp.getBodyPart(i);
+                if (part instanceof MimeBodyPart mbp && mbp.isMimeType("text/html")) {
+                    return mbp.getContent().toString();
+                }
+                String nested = extractHtmlFromContent(part.getContent());
+                if (nested.contains("<html") || nested.contains("<table")) {
+                    return nested;
+                }
+            }
+        }
+        return "";
     }
 
     private ThresholdAlertEvent sampleEvent() {
