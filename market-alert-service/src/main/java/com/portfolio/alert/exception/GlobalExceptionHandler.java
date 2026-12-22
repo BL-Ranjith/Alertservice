@@ -87,6 +87,13 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGeneralException(Exception ex, HttpServletRequest request) {
+        if (ex instanceof java.io.IOException
+                || ex.getClass().getSimpleName().contains("ClientAbort")
+                || ex.getClass().getSimpleName().contains("AsyncRequestNotUsable")
+                || (request.getRequestURI() != null && request.getRequestURI().endsWith("/stream"))) {
+            logger.debug("SSE/Client connection closed at [{}]: {}", request.getRequestURI(), ex.getMessage());
+            return null;
+        }
         logger.error("Unhandled 500 Server Error at [{}] - Exception: {}", request.getRequestURI(), ex.getMessage(), ex);
         ErrorResponse error = new ErrorResponse(
                 HttpStatus.INTERNAL_SERVER_ERROR.value(),
